@@ -1,0 +1,14 @@
+name: workout-builder
+
+services:
+  mongo:
+    image: mongo:8
+    container_name: workout-builder-mongo
+    ports:
+      # Host port 27018 so it doesn't collide with another MongoDB on 27017.
+      - "127.0.0.1:27018:27017"
+    volumes:
+      - mongo-data:/data/db
+
+volumes:
+  mongo-data:
