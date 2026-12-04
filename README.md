@@ -39,16 +39,21 @@ Set `MONGO_URL` or `PORT` to override the backend defaults. If you change `PORT`
 | Field | Type |
 | --- | --- |
 | `name` | text, unique ignoring case |
-| `movement_type` | `push`, `pull` or `static` |
-| `muscle_groups` | one or more of the list in `backend/src/models/Exercise.js` |
+| `movement_type` | number from `MOVEMENT_TYPES` |
+| `muscle_groups` | one or more numbers from `MUSCLE_GROUPS` |
+| `body_type` | number from `BODY_TYPES` |
+| `equipment` | number from `EQUIPMENT`, default `0` (bodyweight) |
 | `is_compound` | true / false |
+| `is_stretch` | true / false |
+
+The numbered lists are in `backend/src/models/Exercise.js`.
 
 ## API
 
 | Request | Does |
 | --- | --- |
-| `GET /api/exercises` | list; optional `name`, `movement_type`, `muscle_groups` (comma-separated, matches any), `is_compound` |
-| `GET /api/exercises/options` | allowed movement types and muscle groups |
+| `GET /api/exercises` | list; optional `name`, `is_compound`, `is_stretch`, and comma-separated `movement_types`, `muscle_groups`, `body_types`, `equipment_types` (matches any) |
+| `GET /api/exercises/options` | allowed movement types, muscle groups, body types and equipment |
 | `POST /api/exercises` | create (login required) |
 | `DELETE /api/exercises/:id` | delete (login required) |
 | `POST /api/auth/register` | `fname`, `lname`, `email`, `password` (8 to 128 characters); returns `token` and `user` |

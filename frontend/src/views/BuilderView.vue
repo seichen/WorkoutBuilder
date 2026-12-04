@@ -3,8 +3,8 @@ import { onMounted, reactive, ref, watch } from 'vue';
 import { getOptions, listExercises } from '../api.js';
 import { addToWorkout, isInWorkout, move, removeFromWorkout, workout } from '../workout.js';
 
-const options = ref({ movement_types: [], muscle_groups: [] });
-const filters = reactive({ name: '', movement_type: '', muscle_groups: [], is_compound: '' });
+const options = ref({ movement_types: {}, muscle_groups: {}, body_types: {}, equipment_types: {} });
+const filters = reactive({ name: '', movement_types: '', muscle_groups: [], is_compound: '' });
 const results = ref([]);
 const error = ref('');
 const loading = ref(true);
@@ -27,7 +27,7 @@ async function search() {
 }
 
 function clearFilters() {
-  Object.assign(filters, { name: '', movement_type: '', muscle_groups: [], is_compound: '' });
+  Object.assign(filters, { name: '', movement_types: '', muscle_groups: [], is_compound: '' });
 }
 
 watch(filters, search);
@@ -54,10 +54,10 @@ onMounted(async () => {
 
       <div class="row">
         <label>
-          Push / pull
-          <select v-model="filters.movement_type">
+          Movement type
+          <select v-model="filters.movement_types">
             <option value="">Any</option>
-            <option v-for="type in options.movement_types" :key="type" :value="type">{{ type }}</option>
+            <option v-for="(label, id) in options.movement_types" :key="id" :value="Number(id)">{{ label }}</option>
           </select>
         </label>
         <label>
@@ -72,9 +72,9 @@ onMounted(async () => {
 
       <fieldset>
         <legend>Muscle groups (matches any selected)</legend>
-        <label v-for="group in options.muscle_groups" :key="group" class="check">
-          <input v-model="filters.muscle_groups" type="checkbox" :value="group" />
-          {{ group }}
+        <label v-for="(label, id) in options.muscle_groups" :key="id" class="check">
+          <input v-model="filters.muscle_groups" type="checkbox" :value="Number(id)" />
+          {{ label }}
         </label>
       </fieldset>
 
@@ -89,8 +89,8 @@ onMounted(async () => {
           <div>
             <strong>{{ exercise.name }}</strong>
             <div class="muted">
-              {{ exercise.movement_type }} · {{ exercise.is_compound ? 'compound' : 'isolation' }} ·
-              {{ exercise.muscle_groups.join(', ') }}
+              {{ options.movement_types[exercise.movement_type] }} · {{ exercise.is_compound ? 'compound' : 'isolation' }} ·
+              {{ exercise.muscle_groups.map((id) => options.muscle_groups[id]).join(', ') }}
             </div>
           </div>
           <button type="button" :disabled="isInWorkout(exercise._id)" @click="addToWorkout(exercise)">

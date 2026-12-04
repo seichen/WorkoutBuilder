@@ -3,9 +3,9 @@ import { onMounted, reactive, ref } from 'vue';
 import { createExercise, deleteExercise, getOptions, listExercises } from '../api.js';
 import { removeFromWorkout } from '../workout.js';
 
-const blank = () => ({ name: '', movement_type: 'push', muscle_groups: [], is_compound: false });
+const blank = () => ({ name: '', movement_type: 1, muscle_groups: [], is_compound: false, body_type: 1, equipment: 0, is_stretch: false });
 
-const options = ref({ movement_types: [], muscle_groups: [] });
+const options = ref({ movement_types: {}, muscle_groups: {}, body_types: {}, equipment_types: {} });
 const form = reactive(blank());
 const exercises = ref([]);
 const error = ref('');
@@ -66,23 +66,42 @@ onMounted(async () => {
         </label>
 
         <label>
-          Push / pull
+          Movement type
           <select v-model="form.movement_type">
-            <option v-for="type in options.movement_types" :key="type" :value="type">{{ type }}</option>
+            <option v-for="(label, id) in options.movement_types" :key="id" :value="Number(id)">{{ label }}</option>
           </select>
         </label>
 
         <fieldset>
           <legend>Muscle groups</legend>
-          <label v-for="group in options.muscle_groups" :key="group" class="check">
-            <input v-model="form.muscle_groups" type="checkbox" :value="group" />
-            {{ group }}
+          <label v-for="(label, id) in options.muscle_groups" :key="id" class="check">
+            <input v-model="form.muscle_groups" type="checkbox" :value="Number(id)" />
+            {{ label }}
           </label>
         </fieldset>
+
+        <label>
+          Body type
+          <select v-model="form.body_type">
+            <option v-for="(label, id) in options.body_types" :key="id" :value="Number(id)">{{ label }}</option>
+          </select>
+        </label>
+
+        <label>
+          Equipment
+          <select v-model="form.equipment">
+            <option v-for="(label, id) in options.equipment_types" :key="id" :value="Number(id)">{{ label }}</option>
+          </select>
+        </label>
 
         <label class="check">
           <input v-model="form.is_compound" type="checkbox" />
           Compound exercise
+        </label>
+
+        <label class="check">
+          <input v-model="form.is_stretch" type="checkbox" />
+          Stretch
         </label>
 
         <div>
@@ -100,8 +119,8 @@ onMounted(async () => {
           <div>
             <strong>{{ exercise.name }}</strong>
             <div class="muted">
-              {{ exercise.movement_type }} · {{ exercise.is_compound ? 'compound' : 'isolation' }} ·
-              {{ exercise.muscle_groups.join(', ') }}
+              {{ options.movement_types[exercise.movement_type] }} · {{ exercise.is_compound ? 'compound' : 'isolation' }} ·
+              {{ exercise.muscle_groups.map((id) => options.muscle_groups[id]).join(', ') }}
             </div>
           </div>
           <button type="button" @click="remove(exercise)">Delete</button>
