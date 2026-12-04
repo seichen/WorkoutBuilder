@@ -44,10 +44,17 @@ exercises.get('/', async (req, res) => {
 });
 
 exercises.post('/', requireAuth, async (req, res) => {
-  // I realized the error is caught in the middleware, which is fine for this application
-  const { name, movement_type, muscle_groups, is_compound, body_type, equipment, is_stretch } = req.body ?? {};
-  const created = await Exercise.create({ name, movement_type, muscle_groups, is_compound, body_type, equipment, is_stretch });
-  res.status(201).json(created);
+  try {
+    const { name, movement_type, muscle_groups, is_compound, body_type, equipment, is_stretch } = req.body ?? {};
+    const created = await Exercise.create({ name, movement_type, muscle_groups, is_compound, body_type, equipment, is_stretch });
+    res.status(201).json(created);
+  } catch (error) {
+    // this error is no longer in the middleware
+    if (error.code === 11000) {
+      return res.status(409).json({ error: 'An exercise with that name already exists' });
+    }
+    next(error);
+  }
 });
 
 exercises.delete('/:id', requireAuth, async (req, res) => {
