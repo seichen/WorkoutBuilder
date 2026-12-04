@@ -1,9 +1,10 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import { createLimiter } from '../limits.js';
+import { createLimiter, MAX_PER_USER } from '../limits.js';
 import { canChange, requireAuth } from '../middleware/auth.js';
 import { Exercise, MOVEMENT_TYPES, MUSCLE_GROUPS, NAME_COLLATION, BODY_TYPES, EQUIPMENT } from '../models/Exercise.js';
 import { Workout } from '../models/Workout.js';
+import { paginate } from '../paging.js';
 
 export const exercises = Router();
 
@@ -42,14 +43,16 @@ exercises.get('/options', (req, res) => {
 });
 
 exercises.get('/', async (req, res) => {
-  const results = await Exercise.find(buildFilter(req.query))
-    .collation(NAME_COLLATION)
-    .sort({ name: 1 });
+  const query = Exercise.find(buildFilter(req.query)).collation(NAME_COLLATION).sort({ name: 1 }); // names are unique
+  const results = await paginate(query, req.query);
   res.json(results);
 });
 
 exercises.post('/', createLimiter, requireAuth, async (req, res) => {
   const { name, movement_type, muscle_groups, is_compound, body_type, equipment, is_stretch } = req.body ?? {};
+  if ((await Exercise.countDocuments({ user: req.userId })) >= MAX_PER_USER) {
+    return res.status(403).json({ error: `You've reached the limit of ${MAX_PER_USER} exercises. Delete some to add more.` });
+  }
   const created = await Exercise.create({ name, movement_type, muscle_groups, is_compound, body_type, equipment, is_stretch, user: req.userId });
   res.status(201).json(created);
 });

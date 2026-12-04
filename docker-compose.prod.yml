@@ -7,6 +7,9 @@ services:
   mongo:
     image: mongo:8
     restart: unless-stopped
+    # Sized for a server with 2 GB of memory or more. MongoDB sizes its cache to fit.
+    mem_limit: ${MONGO_MEM_LIMIT:-1g}
+    cpus: 1
     # No ports: only the backend can reach the database.
     environment:
       # Applied only when the data volume is first created.
@@ -26,6 +29,9 @@ services:
       context: .
       target: backend
     restart: unless-stopped
+    mem_limit: 384m
+    cpus: 1
+    pids_limit: 200
     environment:
       HOST: 0.0.0.0
       PORT: 3001
@@ -45,6 +51,9 @@ services:
       context: .
       target: web
     restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 100
     ports:
       # Reachable only from the server itself, for your HTTPS proxy to forward to.
       - "${WEB_BIND:-127.0.0.1:8080}:8080"

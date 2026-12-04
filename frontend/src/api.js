@@ -23,20 +23,34 @@ export const getMe = () => request('/auth/me');
 
 export const getOptions = () => request('/exercises/options');
 
+// The lists come a page at a time (PAGE_SIZE in backend/src/paging.js). This collects them all,
+// so the grids can filter and sort everything.
+const PAGE_SIZE = 100;
+
+async function requestAll(path, params = new URLSearchParams()) {
+  const all = [];
+  for (let page = 1; ; page++) {
+    params.set('page', page);
+    const batch = await request(`${path}?${params}`);
+    all.push(...batch);
+    if (batch.length < PAGE_SIZE) return all;
+  }
+}
+
 export function listExercises(filters = {}) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     const text = String(value); // arrays become "a,b"
     if (text) params.set(key, text);
   }
-  return request(`/exercises?${params}`);
+  return requestAll('/exercises', params);
 }
 
 export const createExercise = (exercise) => request('/exercises', { method: 'POST', data: exercise });
 
 export const deleteExercise = (id) => request(`/exercises/${id}`, { method: 'DELETE' });
 
-export const listWorkouts = () => request('/workouts');
+export const listWorkouts = () => requestAll('/workouts');
 export const getWorkout = (id) => request(`/workouts/${encodeURIComponent(id)}`);
 export const generateWorkout = (choices) => request('/workouts/generate', { method: 'POST', data: choices });
 export const saveWorkout = (workout) => request('/workouts', { method: 'POST', data: workout });

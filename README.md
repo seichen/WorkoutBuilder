@@ -69,6 +69,8 @@ Anyone logged in can create exercises and workouts, and delete the ones they cre
 
 For a local admin: `node --env-file-if-exists=.env src/make-admin.js you@example.com` in `backend`.
 
+Each account can have up to 1000 exercises and 1000 workouts.
+
 ## Exercise fields
 
 | Field | Type |
@@ -87,11 +89,11 @@ The numbered lists are in `backend/src/models/Exercise.js`.
 
 | Request | Does |
 | --- | --- |
-| `GET /api/exercises` | list; optional `name`, `is_compound`, `is_stretch`, and comma-separated `movement_types`, `muscle_groups`, `body_types`, `equipment_types` (matches any) |
+| `GET /api/exercises` | list, 100 per `page`; optional `name`, `is_compound`, `is_stretch`, and comma-separated `movement_types`, `muscle_groups`, `body_types`, `equipment_types` (matches any) |
 | `GET /api/exercises/options` | allowed movement types, muscle groups, body types and equipment |
 | `POST /api/exercises` | create (login required) |
 | `DELETE /api/exercises/:id` | delete (its creator or an admin) |
-| `GET /api/workouts` | list, with each step's exercise filled in |
+| `GET /api/workouts` | list, 100 per `page`, with each step's exercise filled in |
 | `GET /api/workouts/:id` | one workout, with each step's exercise filled in |
 | `DELETE /api/workouts/:id` | delete (its creator or an admin) |
 | `POST /api/workouts/generate` | `goal` (`strength` or `cardio`), `body_types`, `equipment_types`, optional `movement_types` (arrays of numbers); returns an unsaved workout (login required) |

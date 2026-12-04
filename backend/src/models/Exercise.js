@@ -63,5 +63,6 @@ const exerciseSchema = new mongoose.Schema(
 );
 
 exerciseSchema.index({ name: 1 }, { unique: true, collation: NAME_COLLATION });
+exerciseSchema.index({ user: 1 }); // for counting what an account has
 
 export const Exercise = mongoose.model('Exercise', exerciseSchema);

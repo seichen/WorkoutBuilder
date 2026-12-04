@@ -1,16 +1,19 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { generateWorkout, GOALS } from '../generator.js';
-import { createLimiter } from '../limits.js';
+import { createLimiter, MAX_PER_USER } from '../limits.js';
 import { canChange, requireAuth } from '../middleware/auth.js';
 import { BODY_TYPES, EQUIPMENT, NAME_COLLATION } from '../models/Exercise.js';
 import { MAX_STEPS, Workout } from '../models/Workout.js';
+import { paginate } from '../paging.js';
 
 export const workouts = Router();
 
 // A step whose exercise has since been deleted comes back with exercise: null.
 workouts.get('/', async (req, res) => {
-  const results = await Workout.find().populate('exercises.exercise').collation(NAME_COLLATION).sort({ name: 1 });
+  // Names can repeat, so _id settles the order between pages.
+  const query = Workout.find().populate('exercises.exercise').collation(NAME_COLLATION).sort({ name: 1, _id: 1 });
+  const results = await paginate(query, req.query);
   res.json(results);
 });
 
@@ -43,6 +46,10 @@ workouts.post('/', createLimiter, requireAuth, async (req, res) => {
   // Also checked here, because every step is looked up before the model's own limit applies.
   if (Array.isArray(exercises) && exercises.length > MAX_STEPS) {
     return res.status(400).json({ error: `A workout can have at most ${MAX_STEPS} exercises` });
+  }
+
+  if ((await Workout.countDocuments({ user: req.userId })) >= MAX_PER_USER) {
+    return res.status(403).json({ error: `You've reached the limit of ${MAX_PER_USER} workouts. Delete some to save more.` });
   }
 
   const workout = await Workout.create({ name, exercises, user: req.userId });

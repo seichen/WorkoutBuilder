@@ -1,6 +1,9 @@
 // Request limits per visitor address. Counts are kept in memory, so a restart resets them.
 import { rateLimit } from 'express-rate-limit';
 
+// How many exercises, and how many workouts, one account may have at a time.
+export const MAX_PER_USER = 1000;
+
 const limiter = (limit) =>
   rateLimit({
     windowMs: 15 * 60 * 1000,

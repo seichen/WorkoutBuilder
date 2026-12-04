@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { Exercise, MOVEMENT_TYPES } from './Exercise.js';
+import { Exercise, MOVEMENT_TYPES, NAME_COLLATION } from './Exercise.js';
 
 const wholeNumber = { validator: (value) => value == null || Number.isInteger(value), message: '{PATH} must be a whole number' };
 
@@ -58,5 +58,8 @@ const workoutSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+workoutSchema.index({ name: 1, _id: 1 }, { collation: NAME_COLLATION }); // the list's order
+workoutSchema.index({ user: 1 }); // for counting what an account has
 
 export const Workout = mongoose.model('Workout', workoutSchema);
