@@ -22,6 +22,9 @@ watch(session, ({ token, user }) => {
   else localStorage.removeItem(KEY);
 });
 
+// What the delete buttons go by. The server enforces the same rule.
+export const canChange = (item) => Boolean(session.user && (session.user.is_admin || item.user === session.user._id));
+
 // Takes the { token, user } that login and register return.
 export function startSession({ token, user }) {
   Object.assign(session, { token, user });

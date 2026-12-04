@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { authLimiter } from '../limits.js';
 import { requireAuth, signToken } from '../middleware/auth.js';
 import { EMAIL_COLLATION, User } from '../models/User.js';
 import { hashPassword, verifyPassword } from '../password.js';
@@ -8,7 +9,7 @@ export const auth = Router();
 // Checked against when no user matches, so unknown emails take as long as wrong passwords.
 const DUMMY_HASH = await hashPassword('no such user');
 
-auth.post('/register', async (req, res) => {
+auth.post('/register', authLimiter, async (req, res) => {
   const { fname, lname, email, password } = req.body ?? {};
   if (typeof password !== 'string' || password.length < 8 || password.length > 128) {
     return res.status(400).json({ error: 'Password must be 8 to 128 characters' });
@@ -17,7 +18,7 @@ auth.post('/register', async (req, res) => {
   res.status(201).json({ token: signToken(user), user });
 });
 
-auth.post('/login', async (req, res) => {
+auth.post('/login', authLimiter, async (req, res) => {
   const { email, password } = req.body ?? {};
   // Strings only, so an object such as { "$ne": null } can't reach the query.
   if (typeof email !== 'string' || typeof password !== 'string') {

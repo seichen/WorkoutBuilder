@@ -27,7 +27,7 @@ export function setPlan(plan, name) {
   for (const section of plan.sections) {
     section.items = section.items.map((item) => ({ ...item, key: newKey() }));
   }
-  draft.plan = { ...plan, name, date: '' };
+  draft.plan = { ...plan, name };
 }
 
 export function move(section, index, step) {

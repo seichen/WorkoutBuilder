@@ -7,6 +7,8 @@ const wholeNumber = { validator: (value) => value == null || Number.isInteger(va
 const REP_TYPES = ['push', 'pull'];
 const TIMED_TYPES = ['static', 'cardio'];
 
+export const MAX_STEPS = 50;
+
 // One step of a workout: sets of either reps or a duration.
 const workoutExerciseSchema = new mongoose.Schema(
   {
@@ -46,8 +48,13 @@ const workoutSchema = new mongoose.Schema(
     // Done in array order. The same exercise may appear more than once.
     exercises: {
       type: [workoutExerciseSchema],
-      validate: { validator: (items) => items.length > 0, message: 'Add at least one exercise' },
+      validate: [
+        { validator: (items) => items.length > 0, message: 'Add at least one exercise' },
+        { validator: (items) => items.length <= MAX_STEPS, message: `A workout can have at most ${MAX_STEPS} exercises` },
+      ],
     },
+    // Who created it.
+    user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   },
   { timestamps: true },
 );

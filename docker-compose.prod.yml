@@ -1,0 +1,57 @@
+# The whole app on one server:
+#   docker compose -f docker-compose.prod.yml up -d --build
+# docker-compose.yml is only the development database.
+name: workout-builder-prod
+
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    # No ports: only the backend can reach the database.
+    environment:
+      # Applied only when the data volume is first created.
+      MONGO_INITDB_ROOT_USERNAME: workout
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?Set MONGO_PASSWORD in .env}
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  backend:
+    build:
+      context: .
+      target: backend
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3001
+      MONGO_URL: mongodb://workout:${MONGO_PASSWORD}@mongo:27017/workout_builder?authSource=admin
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      # nginx, and an HTTPS proxy on the same server, both arrive from private addresses.
+      TRUST_PROXY: loopback, uniquelocal
+    depends_on:
+      mongo:
+        condition: service_healthy
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  web:
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    ports:
+      # Reachable only from the server itself, for your HTTPS proxy to forward to.
+      - "${WEB_BIND:-127.0.0.1:8080}:8080"
+    depends_on:
+      - backend
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  mongo-data:

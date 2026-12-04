@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { generateWorkout, getOptions, saveWorkout } from '../api.js';
-import { isLoggedIn } from '../auth.js';
 import { add, draft, move, replace, setPlan } from '../draft.js';
 
 // Which movement types each goal can use. The server checks these too.
@@ -90,13 +89,13 @@ async function save() {
   error.value = '';
   message.value = '';
   saving.value = true;
-  const { name, date, sections } = plan.value;
+  const { name, sections } = plan.value;
   const exercises = sections
     .flatMap((section) => section.items)
     .map(({ exercise, sets, reps, duration_seconds, rest_seconds }) => ({ exercise, sets, reps, duration_seconds, rest_seconds }));
   try {
-    await saveWorkout({ name, exercises, date: date || undefined });
-    message.value = date ? `Saved “${name}” and scheduled it for ${date}.` : `Saved “${name}”.`;
+    await saveWorkout({ name, exercises });
+    message.value = `Saved “${name}”.`;
     draft.plan = null; // so it can't be saved twice
   } catch (e) {
     error.value = e.message;
@@ -156,10 +155,6 @@ onMounted(async () => {
         <label>
           Workout name
           <input v-model="plan.name" required maxlength="100" />
-        </label>
-        <label>
-          Schedule for <span class="muted">(optional)</span>
-          <input v-model="plan.date" type="date" />
         </label>
       </div>
 
@@ -222,8 +217,7 @@ onMounted(async () => {
 
       <div class="footer">
         <button type="button" @click="startOver">Start over</button>
-        <span class="muted">{{ isLoggedIn ? '' : 'Log in to save this workout.' }}</span>
-        <button type="submit" :disabled="!isLoggedIn || !exerciseCount || saving">Save workout</button>
+        <button type="submit" :disabled="!exerciseCount || saving">Save workout</button>
       </div>
     </form>
   </div>
@@ -259,7 +253,7 @@ legend { padding: 0; margin-bottom: 0.4rem; font-weight: 600; }
 .footer .muted { flex: 1; text-align: right; }
 .footer button[type='submit'] { min-width: 10rem; padding: 0.45rem 1rem; }
 
-.details { display: grid; grid-template-columns: 1fr 12rem; gap: 0.75rem; margin-bottom: 0.5rem; }
+.details { margin-bottom: 0.5rem; }
 .details input { height: 2.25rem; }
 
 .warnings { margin: 0 0 1rem; padding: 0.6rem 0.75rem 0.6rem 1.75rem; border: 1px solid #9e6a03; border-radius: var(--radius); color: #e3b341; }
@@ -299,7 +293,6 @@ section { margin-bottom: 1.5rem; }
 
 /* Narrow screens put the numbers on their own row. */
 @media (max-width: 640px) {
-  .details { grid-template-columns: 1fr; gap: 0; }
   .exercise {
     grid-template-columns: 2rem minmax(0, 1fr) 2rem;
     grid-template-areas:

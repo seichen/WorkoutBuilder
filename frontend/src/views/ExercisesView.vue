@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue';
 import { createExercise, deleteExercise, getOptions, listExercises } from '../api.js';
-import { isLoggedIn } from '../auth.js';
+import { canChange, isLoggedIn } from '../auth.js';
 import DataGrid from '../components/DataGrid.vue';
 import { removeExercise } from '../draft.js';
 
@@ -128,7 +128,7 @@ onMounted(async () => {
 
   <DataGrid title="Exercises" :columns="columns" :rows="exercises" :options="options" :actions="isLoggedIn">
     <template #actions="{ row }">
-      <button type="button" @click="remove(row)">Delete</button>
+      <button v-if="canChange(row)" type="button" @click="remove(row)">Delete</button>
     </template>
   </DataGrid>
 </template>

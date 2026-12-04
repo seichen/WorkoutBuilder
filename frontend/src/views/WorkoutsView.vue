@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref } from 'vue';
 import { deleteWorkout, getOptions, listWorkouts } from '../api.js';
-import { isLoggedIn } from '../auth.js';
+import { canChange, isLoggedIn } from '../auth.js';
 import DataGrid from '../components/DataGrid.vue';
 
 const options = ref({ movement_types: {}, muscle_groups: {}, body_types: {}, equipment_types: {} });
@@ -67,7 +67,21 @@ onMounted(async () => {
 
   <DataGrid title="Workouts" :columns="columns" :rows="workouts" :options="options" :actions="isLoggedIn">
     <template #actions="{ row }">
-      <button type="button" @click="remove(row)">Delete</button>
+      <div class="row-actions">
+        <RouterLink class="play" :to="`/workouts/${row._id}/play`" :aria-label="`Play ${row.name}`" title="Play">
+          <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="currentColor">
+            <path d="M3 1.5v13L14 8z" />
+          </svg>
+        </RouterLink>
+        <button v-if="canChange(row)" type="button" @click="remove(row)">Delete</button>
+      </div>
     </template>
   </DataGrid>
 </template>
+
+<style scoped>
+.row-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+.play { display: grid; place-items: center; width: 2.25rem; color: #fff; background: var(--green); border-radius: var(--radius); }
+.play:hover { background: var(--green-hover); }
+.play:only-child { height: 2rem; }
+</style>

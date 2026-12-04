@@ -14,6 +14,8 @@ const userSchema = new mongoose.Schema(
       maxlength: 100,
       match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Enter a valid email address'],
     },
+    // Admins may delete anything. Only set by src/make-admin.js, never from a request.
+    is_admin: { type: Boolean, default: false },
     // Never loaded unless a query asks for it with .select('+passhash').
     passhash: { type: String, required: true, select: false },
   },

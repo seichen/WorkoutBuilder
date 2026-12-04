@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { generateWorkout, GOALS } from '../generator.js';
-import { requireAuth } from '../middleware/auth.js';
+import { createLimiter } from '../limits.js';
+import { canChange, requireAuth } from '../middleware/auth.js';
 import { BODY_TYPES, EQUIPMENT, NAME_COLLATION } from '../models/Exercise.js';
-import { UserWorkout } from '../models/UserWorkout.js';
-import { Workout } from '../models/Workout.js';
+import { MAX_STEPS, Workout } from '../models/Workout.js';
 
 export const workouts = Router();
 
@@ -14,11 +14,19 @@ workouts.get('/', async (req, res) => {
   res.json(results);
 });
 
+// Same shape as one entry of the list above.
+workouts.get('/:id', async (req, res) => {
+  const { id } = req.params;
+  const workout = mongoose.isValidObjectId(id) && (await Workout.findById(id).populate('exercises.exercise'));
+  if (!workout) return res.status(404).json({ error: 'Workout not found' });
+  res.json(workout);
+});
+
 const isListOf = (value, allowed) => Array.isArray(value) && value.every((id) => allowed.includes(id));
 const ids = (list) => Object.keys(list).map(Number);
 
-// Nothing is stored here, so no login is needed.
-workouts.post('/generate', async (req, res) => {
+// Nothing is stored here, but the generator is for logged-in users only.
+workouts.post('/generate', requireAuth, async (req, res) => {
   const { goal, body_types, equipment_types, movement_types = [] } = req.body ?? {};
   const fail = (error) => res.status(400).json({ error });
 
@@ -30,34 +38,22 @@ workouts.post('/generate', async (req, res) => {
   res.json(await generateWorkout({ goal, body_types, equipment_types, movement_types }));
 });
 
-const isDay = (value) => {
-  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const day = new Date(value); // midnight UTC
-  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(value); // rejects 30 February
-};
-
-// Saves the workout. With a date ("YYYY-MM-DD") it is also scheduled for the logged-in user.
-workouts.post('/', requireAuth, async (req, res) => {
-  const { name, exercises, date } = req.body ?? {};
-  // Checked first, so a bad date doesn't leave a saved but unscheduled workout behind.
-  if (date != null && !isDay(date)) return res.status(400).json({ error: 'Enter a valid date' });
-
-  const workout = await Workout.create({ name, exercises });
-  let session = null;
-  if (date != null) {
-    try {
-      session = await UserWorkout.create({ user: req.userId, workout: workout._id, date });
-    } catch (error) {
-      await workout.deleteOne(); // so that trying again doesn't save it twice
-      throw error;
-    }
+workouts.post('/', createLimiter, requireAuth, async (req, res) => {
+  const { name, exercises } = req.body ?? {};
+  // Also checked here, because every step is looked up before the model's own limit applies.
+  if (Array.isArray(exercises) && exercises.length > MAX_STEPS) {
+    return res.status(400).json({ error: `A workout can have at most ${MAX_STEPS} exercises` });
   }
-  res.status(201).json({ workout, session });
+
+  const workout = await Workout.create({ name, exercises, user: req.userId });
+  res.status(201).json(workout);
 });
 
 workouts.delete('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
-  const deleted = mongoose.isValidObjectId(id) && (await Workout.findByIdAndDelete(id));
-  if (!deleted) return res.status(404).json({ error: 'Workout not found' });
+  const workout = mongoose.isValidObjectId(id) && (await Workout.findById(id));
+  if (!workout) return res.status(404).json({ error: 'Workout not found' });
+  if (!canChange(req, workout)) return res.status(403).json({ error: 'You can only delete workouts you created' });
+  await workout.deleteOne();
   res.status(204).end();
 });

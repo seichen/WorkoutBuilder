@@ -37,6 +37,7 @@ export const createExercise = (exercise) => request('/exercises', { method: 'POS
 export const deleteExercise = (id) => request(`/exercises/${id}`, { method: 'DELETE' });
 
 export const listWorkouts = () => request('/workouts');
+export const getWorkout = (id) => request(`/workouts/${encodeURIComponent(id)}`);
 export const generateWorkout = (choices) => request('/workouts/generate', { method: 'POST', data: choices });
 export const saveWorkout = (workout) => request('/workouts', { method: 'POST', data: workout });
 export const deleteWorkout = (id) => request(`/workouts/${id}`, { method: 'DELETE' });
