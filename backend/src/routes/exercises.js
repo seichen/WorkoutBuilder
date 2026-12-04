@@ -13,7 +13,7 @@ function buildFilter({ name, movement_types, muscle_groups, is_compound, body_ty
 
   if (name) filter.name = { $regex: escapeRegex(String(name)), $options: 'i' };
 
-  if (movement_types) filter.movement_types = { $in: (movement_types ?? '').split(',').map(Number) };
+  if (movement_types) filter.movement_type = { $in: (movement_types ?? '').split(',').map(Number) };
 
   // Comma-separated; an exercise matches if it works any of the listed groups.
   if (muscle_groups) filter.muscle_groups = { $in: (muscle_groups ?? '').split(',').map(Number) };
@@ -21,9 +21,9 @@ function buildFilter({ name, movement_types, muscle_groups, is_compound, body_ty
   if (is_compound === 'true') filter.is_compound = true;
   if (is_compound === 'false') filter.is_compound = false;
 
-  if (body_types) filter.body_types = { $in: (body_types ?? '').split(',').map(Number) };
+  if (body_types) filter.body_type = { $in: (body_types ?? '').split(',').map(Number) };
 
-  if (equipment_types) filter.equipment_types = { $in: (equipment_types ?? '').split(',').map(Number) };
+  if (equipment_types) filter.equipment = { $in: (equipment_types ?? '').split(',').map(Number) };
 
   if (is_stretch === 'true') filter.is_stretch = true;
   if (is_stretch === 'false') filter.is_stretch = false;
@@ -45,8 +45,8 @@ exercises.get('/', async (req, res) => {
 
 exercises.post('/', requireAuth, async (req, res) => {
   // I realized the error is caught in the middleware, which is fine for this application
-  const { name, movement_types, muscle_groups, is_compound, body_types, equipment_types, is_stretch } = req.body ?? {};
-  const created = await Exercise.create({ name, movement_types, muscle_groups, is_compound, body_types, equipment_types, is_stretch });
+  const { name, movement_type, muscle_groups, is_compound, body_type, equipment, is_stretch } = req.body ?? {};
+  const created = await Exercise.create({ name, movement_type, muscle_groups, is_compound, body_type, equipment, is_stretch });
   res.status(201).json(created);
 });
 

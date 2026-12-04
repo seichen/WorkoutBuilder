@@ -46,14 +46,14 @@ export const NAME_COLLATION = { locale: 'en', strength: 2 };
 const exerciseSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 100 },
-    movement_type: { type: Number, required: true, enum: Object.values(MOVEMENT_TYPES) },
+    movement_type: { type: Number, required: true, enum: Object.keys(MOVEMENT_TYPES).map(Number) },
     muscle_groups: {
-      type: [{ type: Number, enum: Object.values(MUSCLE_GROUPS) }],
+      type: [{ type: Number, enum: Object.keys(MUSCLE_GROUPS).map(Number) }],
       validate: { validator: (groups) => groups.length > 0, message: 'Pick at least one muscle group' }
     },
     is_compound: { type: Boolean, required: true, default: false },
-    body_type: { type: Number, required: true, enum: Object.values(BODY_TYPES) },
-    equipment: { type: Number, default: EQUIPMENT.bodyweight, enum: Object.values(EQUIPMENT) },
+    body_type: { type: Number, required: true, enum: Object.keys(BODY_TYPES).map(Number) },
+    equipment: { type: Number, default: 0, enum: Object.keys(EQUIPMENT).map(Number) },
     is_stretch: { type: Boolean, required: true, default: false },
   },
   { timestamps: true },
