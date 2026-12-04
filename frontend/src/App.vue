@@ -9,8 +9,9 @@ const showAuth = ref(false);
 <template>
   <header>
     <nav>
-      <RouterLink to="/">Builder</RouterLink>
+      <RouterLink to="/">Generator</RouterLink>
       <RouterLink to="/exercises">Exercises</RouterLink>
+      <RouterLink to="/workouts">Workouts</RouterLink>
     </nav>
     <div class="account">
       <component

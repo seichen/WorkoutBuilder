@@ -52,7 +52,6 @@ nav a {
 nav a:hover { border-bottom-color: var(--border); }
 nav a.router-link-exact-active { border-bottom-color: var(--tab); font-weight: 600; }
 
-.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 1rem; align-items: start; }
 .card { border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; overflow: hidden; }
 /* Panel title bar, like the latest-commit strip. */
 .card > h2 {
@@ -97,26 +96,6 @@ button:disabled { color: var(--muted); cursor: default; }
 button[type='submit'] { background: var(--green); border-color: rgb(255 255 255 / 10%); }
 button[type='submit']:hover:not(:disabled) { background: var(--green-hover); }
 button[type='submit']:disabled { opacity: 0.6; }
-
-/* Edge-to-edge rows, like the file list. */
-.list { list-style: none; padding: 0; margin: 1rem -1rem 0; }
-.list:not(:empty) { border-top: 1px solid var(--border); }
-.card > h2 + .list { margin-top: -1rem; border-top: 0; }
-.card > .list:last-child { margin-bottom: -1rem; }
-.list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0.5rem 1rem;
-}
-.list li + li { border-top: 1px solid var(--border); }
-.list li:hover { background: var(--bg-subtle); }
-.list + button { margin-top: 2rem; }
-
-.controls { display: flex; align-items: center; gap: 0.35rem; }
-.controls input[type='number'] { display: inline-block; width: 4rem; margin: 0; }
 
 .muted { color: var(--muted); font-size: 0.875rem; }
 .error { color: var(--red); }
