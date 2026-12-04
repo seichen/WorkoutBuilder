@@ -22,6 +22,7 @@ const CARDIO_BLOCK = { min: 5, max: 15 };
 // Both ends included.
 const between = (min, max) => cryptoInt(min, max + 1);
 
+// throw things at the wall array randomizer, Fisher-Yates shuffle
 function shuffle(items) {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
