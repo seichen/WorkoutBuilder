@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router';
 import App from './App.vue';
 import { getMe } from './api.js';
 import { isLoggedIn, session } from './auth.js';
+import EditWorkoutView from './views/EditWorkoutView.vue';
 import ExercisesView from './views/ExercisesView.vue';
 import GeneratorView from './views/GeneratorView.vue';
 import PlayerView from './views/PlayerView.vue';
@@ -15,11 +16,12 @@ const router = createRouter({
     { path: '/', component: GeneratorView, meta: { requiresAuth: true } },
     { path: '/exercises', component: ExercisesView },
     { path: '/workouts', component: WorkoutsView },
+    { path: '/workouts/:id/edit', component: EditWorkoutView, meta: { requiresAuth: true } },
     { path: '/workouts/:id/play', component: PlayerView, meta: { requiresAuth: true } },
   ],
 });
 
-// The generator and the player are for logged-in users only. Everyone else gets the workouts.
+// The generator, editor and player are for logged-in users only. Everyone else gets the workouts.
 router.beforeEach((to) => {
   if (to.meta.requiresAuth && !isLoggedIn.value) return '/workouts';
 });

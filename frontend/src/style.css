@@ -2,6 +2,7 @@
 :root {
   color-scheme: light;
   --bg: #f7f6f3;
+  --field: #f0f0f0;
   --surface: #ffffff;
   --bg-subtle: #f7f6f3;
   --bg-button: #ffffff;
@@ -27,6 +28,7 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --bg: #141413;
+  --field: #2a2a2a;
   --surface: #1d1d1b;
   --bg-subtle: #252522;
   --bg-button: #252522;
@@ -85,7 +87,7 @@ nav a.router-link-exact-active { border-bottom-color: var(--accent); font-weight
 
 .card { border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; overflow: hidden; background: var(--surface); }
 /* Panel title bar, like the latest-commit strip. */
-.card > h2 {
+.card > :is(h2, .title-bar) {
   margin: -1rem -1rem 1rem;
   padding: 0.75rem 1rem;
   color: var(--accent);
@@ -101,7 +103,7 @@ input:not([type='checkbox'], [type='radio']), select {
   padding: 0.35rem 0.75rem;
   font: inherit;
   color: var(--text);
-  background: var(--bg);
+  background: var(--field);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
@@ -131,6 +133,8 @@ button[type='submit']:disabled { color: var(--on-primary); opacity: 0.6; }
 
 .muted { color: var(--muted); font-size: 0.875rem; }
 .error { color: var(--red); }
+/* Buttons that delete or remove something. */
+button.danger { color: var(--red); border-color: var(--red); }
 
 /* Collapsible panel: the summary is its title bar. */
 .collapsible { margin-bottom: 1rem; }
@@ -180,7 +184,10 @@ button[type='submit']:disabled { color: var(--on-primary); opacity: 0.6; }
 .dropdown label { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem; }
 .dropdown input[type='search'] { margin: 0 0 0.5rem; }
 .dropdown button { width: 100%; margin-top: 0.35rem; }
-.clear-all { margin: -0.5rem 0 1.5rem; text-align: right; }
+/* Grid title with "Clear all filters" at its right. The negative margin stops the button making the bar taller. */
+.title-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.title-bar h2 { margin: 0; }
+.title-bar button { margin: -0.5rem 0; padding: 0.25rem 0.75rem; white-space: nowrap; }
 
 /* Centre checkboxes and radios on their label text. */
 .check { display: inline-flex; align-items: center; gap: 0.35rem; }
@@ -241,7 +248,7 @@ button.user { padding: 0.2rem 0.4rem; background: none; border-color: transparen
   right: 0.5rem;
   padding: 0 0.6rem;
   font-size: 1.4rem;
-  color: var(--muted);
+  color: var(--red);
   background: none;
   border: 0;
 }
@@ -332,8 +339,7 @@ button.user { padding: 0.2rem 0.4rem; background: none; border-color: transparen
 /* Phones: grids marked as cards stack each row. The headers become a bar of sort and filter pills. */
 @media (max-width: 600px) {
   .card.as-cards { padding: 0; border: 0; overflow: visible; background: none; }
-  .as-cards > h2 { margin: 0 0 0.75rem; padding: 0; background: none; border: 0; }
-  .as-cards .clear-all { margin: 0 0 0.75rem; }
+  .as-cards > .title-bar { margin: 0 0 0.75rem; padding: 0; background: none; border: 0; }
   .as-cards .grid-wrap { margin: 0; overflow: visible; }
   .as-cards thead { background: none; }
   .as-cards :is(.grid, thead, tbody, tr, td) { display: block; }

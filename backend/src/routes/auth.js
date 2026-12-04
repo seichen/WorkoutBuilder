@@ -36,6 +36,18 @@ auth.get('/me', requireAuth, async (req, res) => {
   res.json(user);
 });
 
+// The theme is the only thing people can change about themselves. Name the fields one by one,
+// so a request can never set is_admin.
+auth.patch('/me', requireAuth, async (req, res) => {
+  const { theme } = req.body ?? {};
+  if (theme !== 'light' && theme !== 'dark') {
+    return res.status(400).json({ error: 'Theme must be light or dark' });
+  }
+  const user = await User.findByIdAndUpdate(req.userId, { theme }, { returnDocument: 'after' });
+  if (!user) return res.status(401).json({ error: 'Please log in' });
+  res.json(user);
+});
+
 auth.use((err, req, res, next) => {
   if (err.code === 11000) {
     return res.status(409).json({ error: 'An account with that email already exists' });

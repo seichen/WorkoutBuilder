@@ -16,6 +16,8 @@ const userSchema = new mongoose.Schema(
     },
     // Admins may delete anything. Only set by src/make-admin.js, never from a request.
     is_admin: { type: Boolean, default: false },
+    // Unset until they pick one, and the browser decides until then.
+    theme: { type: String, enum: ['light', 'dark'] },
     // Never loaded unless a query asks for it with .select('+passhash').
     passhash: { type: String, required: true, select: false },
   },

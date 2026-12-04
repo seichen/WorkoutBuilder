@@ -20,6 +20,7 @@ async function request(path, { method = 'GET', data } = {}) {
 export const register = (details) => request('/auth/register', { method: 'POST', data: details });
 export const login = (credentials) => request('/auth/login', { method: 'POST', data: credentials });
 export const getMe = () => request('/auth/me');
+export const updateMe = (changes) => request('/auth/me', { method: 'PATCH', data: changes });
 
 export const getOptions = () => request('/exercises/options');
 
@@ -54,6 +55,7 @@ export const listWorkouts = () => requestAll('/workouts');
 export const getWorkout = (id) => request(`/workouts/${encodeURIComponent(id)}`);
 export const generateWorkout = (choices) => request('/workouts/generate', { method: 'POST', data: choices });
 export const saveWorkout = (workout) => request('/workouts', { method: 'POST', data: workout });
+export const updateWorkout = (id, workout) => request(`/workouts/${encodeURIComponent(id)}`, { method: 'PUT', data: workout });
 export const deleteWorkout = (id) => request(`/workouts/${id}`, { method: 'DELETE' });
 
 // A session of playing a workout. Starting returns the unfinished one, if there is one.

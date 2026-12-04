@@ -51,7 +51,7 @@ import { dismiss, toasts } from '../toast.js';
 .toast.error { color: var(--text); }
 .toast svg { flex: none; margin-top: 0.15rem; color: var(--tone); }
 .toast span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.toast button { flex: none; padding: 0 0.3rem; line-height: 1.4; color: var(--muted); background: none; border: 0; }
+.toast button { flex: none; padding: 0 0.3rem; line-height: 1.4; color: var(--red); background: none; border: 0; }
 
 .timer { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: var(--tone); transform-origin: left; animation: countdown linear forwards; }
 @keyframes countdown { to { transform: scaleX(0); } }

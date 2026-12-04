@@ -4,7 +4,7 @@ Vue 3 (Vite) frontend, Express backend, MongoDB.
 
 - **Generator** (`/`): pick a goal (strength or cardio), body types, equipment and optionally movement types to get a random workout. Reorder, swap, add, remove and edit the exercises, then save it (login required).
 - **Exercises** (`/exercises`): browse the exercises in the database; log in to create them and to delete your own.
-- **Workouts** (`/workouts`): browse the workouts in the database; log in to play any of them and to delete your own.
+- **Workouts** (`/workouts`): browse the workouts in the database; log in to play any of them and to edit or delete your own.
 - **Player** (`/workouts/:id/play`, login required): shows the current set or rest, a timer, and what's next. Timed sets and rests advance by themselves; press Done after a set of reps. Progress is saved as you go: leave and press play again to pick up at the exercise you were on.
 - **Log in** (top right): sign in or create an account. The session is stored in the browser (localStorage).
 
@@ -65,7 +65,7 @@ docker compose -f docker-compose.prod.yml exec -T mongo sh -c 'mongodump --archi
 
 ## Permissions
 
-Anyone logged in can create exercises and workouts, and delete the ones they created. Admins can delete any. Seeded exercises, and anything saved before creators were recorded, belong to nobody, so only admins can delete them. An exercise used in someone else's workout can only be deleted by an admin.
+Anyone logged in can create exercises and workouts, edit the workouts they created, and delete the exercises and workouts they created. Admins can edit any workout and delete anything. Seeded exercises, and anything saved before creators were recorded, belong to nobody, so only admins can delete them. An exercise used in someone else's workout can only be deleted by an admin.
 
 For a local admin: `node --env-file-if-exists=.env src/make-admin.js you@example.com` in `backend`.
 
@@ -95,12 +95,14 @@ The numbered lists are in `backend/src/models/Exercise.js`.
 | `DELETE /api/exercises/:id` | delete (its creator or an admin) |
 | `GET /api/workouts` | list, 100 per `page`, with each step's exercise filled in |
 | `GET /api/workouts/:id` | one workout, with each step's exercise filled in |
+| `PUT /api/workouts/:id` | replace `name` and `exercises` (its creator or an admin) |
 | `DELETE /api/workouts/:id` | delete (its creator or an admin) |
 | `POST /api/workouts/generate` | `goal` (`strength` or `cardio`), `body_types`, `equipment_types`, optional `movement_types` (arrays of numbers); returns an unsaved workout (login required) |
 | `POST /api/workouts` | save: `name`, `exercises` (login required) |
 | `POST /api/auth/register` | `fname`, `lname`, `email`, `password` (8 to 128 characters); returns `token` and `user` |
 | `POST /api/auth/login` | `email`, `password`; returns `token` and `user` |
 | `GET /api/auth/me` | the logged-in user |
+| `PATCH /api/auth/me` | save your `theme` (`light` or `dark`; login required) |
 | `POST /api/user-workouts` | start playing: `workout` (id); returns your unfinished session of it, or a new one (login required) |
 | `PATCH /api/user-workouts/:id` | record progress: `position`, `finished: true` (your own session only) |
 

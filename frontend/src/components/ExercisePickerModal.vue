@@ -3,9 +3,10 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { listExercises } from '../api.js';
 
 const props = defineProps({
-  // The ids that may be picked. Filtering only ever narrows these down.
-  allowed: { type: Array, required: true },
-  current: { type: String, required: true },
+  // The ids that may be picked, or null for every exercise. Filtering only ever narrows these down.
+  allowed: { type: Array, default: null },
+  // The id of the exercise being replaced, if any.
+  current: { type: String, default: '' },
   // What the options request returns: lists of { id: label }.
   options: { type: Object, required: true },
 });
@@ -84,8 +85,9 @@ function entered() {
 onMounted(async () => {
   dialog.value.showModal();
   try {
-    const allowed = new Set(props.allowed);
-    exercises.value = (await listExercises()).filter((e) => allowed.has(e._id));
+    const allowed = props.allowed && new Set(props.allowed);
+    const all = await listExercises();
+    exercises.value = allowed ? all.filter((e) => allowed.has(e._id)) : all;
   } catch (e) {
     error.value = e.message;
   } finally {
@@ -166,7 +168,7 @@ onMounted(async () => {
 
 .picker-head { display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 1rem; }
 .picker-head h2 { margin: 0; font-size: 1rem; }
-.close { padding: 0 0.6rem; font-size: 1.4rem; color: var(--muted); background: none; border: 0; }
+.close { padding: 0 0.6rem; font-size: 1.4rem; color: var(--red); background: none; border: 0; }
 
 .search { padding: 0 1rem 0.75rem; border-bottom: 1px solid var(--border); }
 .search input { margin: 0; height: 2.25rem; }

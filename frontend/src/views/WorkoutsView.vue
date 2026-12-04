@@ -66,19 +66,27 @@ onMounted(async () => {
             <path d="M3 1.5v13L14 8z" />
           </svg>
         </RouterLink>
-        <button v-if="canChange(row)" type="button" @click="remove(row)">Delete</button>
+        <template v-if="canChange(row)">
+          <RouterLink class="edit" :to="`/workouts/${row._id}/edit`" :aria-label="`Edit ${row.name}`">Edit</RouterLink>
+          <button type="button" class="danger" @click="remove(row)">Delete</button>
+        </template>
       </div>
     </template>
   </DataGrid>
 </template>
 
 <style scoped>
-.row-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
-.play { display: grid; place-items: center; width: 2.25rem; color: var(--on-primary); background: var(--primary); border-radius: var(--radius); }
+/* Stacked, so the column stays narrow. All as wide as the widest. */
+.row-actions { display: inline-flex; flex-direction: column; gap: 0.35rem; min-width: 4.5rem; }
+.play { display: grid; place-items: center; height: 2rem; color: var(--on-primary); background: var(--primary); border-radius: var(--radius); }
 .play:hover { background: var(--primary-hover); }
-.play:only-child { height: 2rem; }
+/* A link that looks like the buttons beside it. */
+.edit { display: grid; place-items: center; padding: 0.3rem 0.75rem; font-weight: 500; color: var(--text); text-decoration: none; background: var(--bg-button); border: 1px solid var(--border); border-radius: var(--radius); }
+.edit:hover { background: var(--bg-hover); }
 
 @media (max-width: 600px) {
+  /* Cards have the width for one row. */
+  .row-actions { display: flex; flex-direction: row; gap: 0.5rem; }
   .row-actions > * { flex: 1; min-height: 2.75rem; }
 }
 </style>

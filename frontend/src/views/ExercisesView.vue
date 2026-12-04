@@ -122,7 +122,7 @@ onMounted(async () => {
 
   <DataGrid title="Exercises" :columns="columns" :rows="exercises" :options="options" :actions="isLoggedIn" cards>
     <template #actions="{ row }">
-      <button v-if="canChange(row)" type="button" @click="remove(row)">Delete</button>
+      <button v-if="canChange(row)" type="button" class="danger" @click="remove(row)">Delete</button>
     </template>
   </DataGrid>
 </template>

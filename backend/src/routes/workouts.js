@@ -41,12 +41,13 @@ workouts.post('/generate', requireAuth, async (req, res) => {
   res.json(await generateWorkout({ goal, body_types, equipment_types, movement_types }));
 });
 
+// Checked before saving, because every step is looked up before the model's own limit applies.
+const tooLong = (steps) => Array.isArray(steps) && steps.length > MAX_STEPS;
+const TOO_LONG = { error: `A workout can have at most ${MAX_STEPS} exercises` };
+
 workouts.post('/', createLimiter, requireAuth, async (req, res) => {
   const { name, exercises } = req.body ?? {};
-  // Also checked here, because every step is looked up before the model's own limit applies.
-  if (Array.isArray(exercises) && exercises.length > MAX_STEPS) {
-    return res.status(400).json({ error: `A workout can have at most ${MAX_STEPS} exercises` });
-  }
+  if (tooLong(exercises)) return res.status(400).json(TOO_LONG);
 
   if ((await Workout.countDocuments({ user: req.userId })) >= MAX_PER_USER) {
     return res.status(403).json({ error: `You've reached the limit of ${MAX_PER_USER} workouts. Delete some to save more.` });
@@ -54,6 +55,20 @@ workouts.post('/', createLimiter, requireAuth, async (req, res) => {
 
   const workout = await Workout.create({ name, exercises, user: req.userId });
   res.status(201).json(workout);
+});
+
+// Replaces the name and steps. Who created it stays the same.
+workouts.put('/:id', createLimiter, requireAuth, async (req, res) => {
+  const { id } = req.params;
+  const { name, exercises = [] } = req.body ?? {};
+  if (tooLong(exercises)) return res.status(400).json(TOO_LONG);
+
+  const workout = mongoose.isValidObjectId(id) && (await Workout.findById(id));
+  if (!workout) return res.status(404).json({ error: 'Workout not found' });
+  if (!canChange(req, workout)) return res.status(403).json({ error: 'You can only edit workouts you created' });
+  workout.set({ name, exercises });
+  await workout.save();
+  res.json(workout);
 });
 
 workouts.delete('/:id', requireAuth, async (req, res) => {

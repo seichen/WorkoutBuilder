@@ -1,12 +1,30 @@
-import { ref, watchEffect } from 'vue';
+import { ref, watch, watchEffect } from 'vue';
+import { updateMe } from './api.js';
+import { session } from './auth.js';
+import { toast } from './toast.js';
 
-// A saved choice wins; until there is one, follow the system setting.
+// The account's choice wins. This browser's copy covers logged-out visits, and until there is
+// any choice we follow the system setting.
 const saved = localStorage.getItem('theme');
 export const theme = ref(saved ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 
 watchEffect(() => (document.documentElement.dataset.theme = theme.value));
 
+// Covers logging in, and the fresh copy of the user that is fetched on load.
+watch(
+  () => session.user?.theme,
+  (choice) => {
+    if (!choice) return;
+    theme.value = choice;
+    localStorage.setItem('theme', choice);
+  },
+  { immediate: true },
+);
+
 export function toggleTheme() {
   theme.value = theme.value === 'dark' ? 'light' : 'dark';
   localStorage.setItem('theme', theme.value);
+  if (!session.user) return;
+  session.user.theme = theme.value;
+  updateMe({ theme: theme.value }).catch((err) => toast.error(err.message));
 }

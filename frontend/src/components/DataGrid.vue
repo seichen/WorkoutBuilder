@@ -64,9 +64,9 @@ const sorted = computed(() => {
 
 <template>
   <section class="card" :class="{ 'as-cards': cards }">
-    <h2>{{ title }} ({{ filtered.length === rows.length ? rows.length : `${filtered.length} of ${rows.length}` }})</h2>
-    <div v-if="columns.some(isFiltered)" class="clear-all">
-      <button type="button" @click="clearAll">Clear all filters</button>
+    <div class="title-bar">
+      <h2>{{ title }} ({{ filtered.length === rows.length ? rows.length : `${filtered.length} of ${rows.length}` }})</h2>
+      <button v-if="columns.some(isFiltered)" type="button" @click="clearAll">Clear all filters</button>
     </div>
     <div class="grid-wrap">
       <table class="grid">

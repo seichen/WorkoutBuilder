@@ -20,7 +20,7 @@ export const draft = reactive(load());
 watch(draft, (value) => localStorage.setItem(KEY, JSON.stringify(value)), { deep: true });
 
 // Each card needs its own key, because an exercise can appear more than once.
-const newKey = () => crypto.randomUUID();
+export const newKey = () => crypto.randomUUID();
 
 // Takes what the generate request returns.
 export function setPlan(plan, name) {
@@ -42,7 +42,7 @@ export function replace(item, exercise) {
   Object.assign(item, { exercise: exercise._id, name: exercise.name, movement_type: exercise.movement_type });
 }
 
-const DEFAULTS = {
+export const DEFAULTS = {
   warmup: { sets: 1, duration_seconds: 60, rest_seconds: 0 },
   compound: { sets: 4, reps: 6, rest_seconds: 120 },
   accessory: { sets: 3, reps: 10, rest_seconds: 60 },
