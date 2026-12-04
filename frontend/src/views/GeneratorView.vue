@@ -1,7 +1,9 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
 import { generateWorkout, getOptions, saveWorkout } from '../api.js';
+import ExercisePickerModal from '../components/ExercisePickerModal.vue';
 import { add, draft, move, replace, setPlan } from '../draft.js';
+import { toast } from '../toast.js';
 
 // Which movement types each goal can use. The server checks these too.
 const GOALS = {
@@ -10,8 +12,6 @@ const GOALS = {
 };
 
 const options = ref({ movement_types: {}, body_types: {}, equipment_types: {} });
-const error = ref('');
-const message = ref('');
 const generating = ref(false);
 const saving = ref(false);
 
@@ -38,14 +38,12 @@ const exerciseCount = computed(() => plan.value?.sections.reduce((sum, s) => sum
 const goalChanged = () => (choices.movement_types = []);
 
 async function generate() {
-  error.value = '';
-  message.value = '';
   generating.value = true;
   try {
     const result = await generateWorkout(choices);
     setPlan(result, `${GOALS[choices.goal].label} workout`);
   } catch (e) {
-    error.value = e.message;
+    toast.error(e.message);
   } finally {
     generating.value = false;
   }
@@ -53,7 +51,6 @@ async function generate() {
 
 // Drops the workout and shows the generator again. The choices are kept in the draft.
 function startOver() {
-  error.value = '';
   draft.plan = null;
   window.scrollTo(0, 0);
 }
@@ -81,13 +78,10 @@ function summary(section) {
   return `${section.items.length} ${section.items.length === 1 ? 'exercise' : 'exercises'}`;
 }
 
-function pick(item, section, event) {
-  replace(item, plan.value.pools[section.pool].find((e) => e._id === event.target.value));
-}
+// The card whose exercise is being changed, while the search modal is open.
+const picking = ref(null);
 
 async function save() {
-  error.value = '';
-  message.value = '';
   saving.value = true;
   const { name, sections } = plan.value;
   const exercises = sections
@@ -95,10 +89,10 @@ async function save() {
     .map(({ exercise, sets, reps, duration_seconds, rest_seconds }) => ({ exercise, sets, reps, duration_seconds, rest_seconds }));
   try {
     await saveWorkout({ name, exercises });
-    message.value = `Saved “${name}”.`;
+    toast.success(`Saved “${name}”.`);
     draft.plan = null; // so it can't be saved twice
   } catch (e) {
-    error.value = e.message;
+    toast.error(e.message);
   } finally {
     saving.value = false;
   }
@@ -108,16 +102,13 @@ onMounted(async () => {
   try {
     options.value = await getOptions();
   } catch (e) {
-    error.value = e.message;
+    toast.error(e.message);
   }
 });
 </script>
 
 <template>
   <div class="generator" :class="{ centered: !plan }">
-    <p v-if="error" class="error" role="alert">{{ error }}</p>
-    <p v-if="message" class="success" role="status">{{ message }}</p>
-
     <form v-if="!plan" class="card" @submit.prevent="generate">
       <h2>Generate a workout</h2>
 
@@ -175,12 +166,16 @@ onMounted(async () => {
               <button type="button" :disabled="index === section.items.length - 1" :aria-label="`Move ${item.name} down`" @click="move(section, index, 1)">↓</button>
             </div>
 
-            <label class="name">
-              <span>{{ options.movement_types[item.movement_type] ?? 'Exercise' }}</span>
-              <select :value="item.exercise" @change="pick(item, section, $event)">
-                <option v-for="exercise in plan.pools[section.pool]" :key="exercise._id" :value="exercise._id">{{ exercise.name }}</option>
-              </select>
-            </label>
+            <div class="name">
+              <span class="type">{{ options.movement_types[item.movement_type] ?? 'Exercise' }}</span>
+              <button type="button" class="change" aria-haspopup="dialog" :aria-label="`Change ${item.name}`" @click="picking = { item, section }">
+                <span>{{ item.name }}</span>
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+                  <circle cx="7" cy="7" r="4.5" />
+                  <path d="M10.5 10.5 14 14" />
+                </svg>
+              </button>
+            </div>
 
             <div class="numbers">
               <label>
@@ -208,7 +203,11 @@ onMounted(async () => {
               </label>
             </div>
 
-            <button type="button" class="remove" :aria-label="`Remove ${item.name}`" title="Remove" @click="section.items.splice(index, 1)">×</button>
+            <button type="button" class="remove" :aria-label="`Remove ${item.name}`" title="Remove" @click="section.items.splice(index, 1)">
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                <path d="M4 4l8 8M12 4l-8 8" />
+              </svg>
+            </button>
           </li>
         </ol>
 
@@ -220,6 +219,15 @@ onMounted(async () => {
         <button type="submit" :disabled="!exerciseCount || saving">Save workout</button>
       </div>
     </form>
+
+    <ExercisePickerModal
+      v-if="picking && plan"
+      :allowed="plan.pools[picking.section.pool].map((e) => e._id)"
+      :current="picking.item.exercise"
+      :options="options"
+      @pick="replace(picking.item, $event)"
+      @close="picking = null"
+    />
   </div>
 </template>
 
@@ -231,24 +239,6 @@ onMounted(async () => {
 fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
 legend { padding: 0; margin-bottom: 0.4rem; font-weight: 600; }
 
-/* Checkboxes and radios drawn as toggle buttons. */
-.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.chip { position: relative; margin: 0; cursor: pointer; }
-.chip input { position: absolute; opacity: 0; pointer-events: none; }
-.chip span {
-  display: block;
-  min-width: 6.5rem;
-  padding: 0.35rem 0.9rem;
-  text-align: center;
-  text-transform: capitalize;
-  background: var(--bg-button);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-}
-.chip:hover span { background: var(--bg-hover); }
-.chip input:checked + span { border-color: var(--accent); background: rgb(68 147 248 / 18%); }
-.chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
-
 .footer { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .footer .muted { flex: 1; text-align: right; }
 .footer button[type='submit'] { min-width: 10rem; padding: 0.45rem 1rem; }
@@ -256,7 +246,7 @@ legend { padding: 0; margin-bottom: 0.4rem; font-weight: 600; }
 .details { margin-bottom: 0.5rem; }
 .details input { height: 2.25rem; }
 
-.warnings { margin: 0 0 1rem; padding: 0.6rem 0.75rem 0.6rem 1.75rem; border: 1px solid #9e6a03; border-radius: var(--radius); color: #e3b341; }
+.warnings { margin: 0 0 1rem; padding: 0.6rem 0.75rem 0.6rem 1.75rem; border: 1px solid var(--warning-border); border-radius: var(--radius); color: var(--warning); }
 
 section { margin-bottom: 1.5rem; }
 .section-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem; }
@@ -277,16 +267,19 @@ section { margin-bottom: 1.5rem; }
   border-radius: var(--radius);
 }
 .exercise label { margin: 0; }
-.exercise label > span { display: block; margin-bottom: 0.25rem; color: var(--muted); font-size: 0.75rem; }
-.name > span { text-transform: capitalize; }
-.exercise input, .exercise select { height: 2.25rem; margin: 0; }
+.exercise label > span, .type { display: block; margin-bottom: 0.25rem; color: var(--muted); font-size: 0.75rem; }
+.type { text-transform: capitalize; }
+.exercise input { height: 2.25rem; margin: 0; }
 .exercise input { padding: 0 0.5rem; }
 
 .arrows { grid-area: arrows; align-self: center; display: grid; gap: 0.25rem; }
 .arrows button { width: 2rem; height: 1.6rem; padding: 0; line-height: 1; }
 .name { grid-area: name; min-width: 0; }
+.change { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; height: 2.25rem; font-weight: 400; text-align: left; background: var(--bg); }
+.change span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.change svg { flex: none; color: var(--muted); }
 .numbers { grid-area: numbers; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
-.remove { grid-area: remove; width: 2rem; height: 2.25rem; padding: 0; font-size: 1.2rem; color: var(--muted); }
+.remove { grid-area: remove; align-self: center; display: grid; place-items: center; width: 2rem; height: 2.25rem; padding: 0; color: var(--muted); }
 .remove:hover { color: var(--red); }
 
 .add { width: 100%; margin-top: 0.5rem; color: var(--muted); background: none; border-style: dashed; }
@@ -297,7 +290,7 @@ section { margin-bottom: 1.5rem; }
     grid-template-columns: 2rem minmax(0, 1fr) 2rem;
     grid-template-areas:
       'arrows name remove'
-      'arrows numbers numbers';
+      'arrows numbers remove';
   }
 }
 </style>

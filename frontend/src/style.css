@@ -1,19 +1,50 @@
-/* Dark theme modelled on GitHub's repository page. */
+/* Light by default: warm off-white, white panels, near-black actions, navy accent. */
 :root {
-  color-scheme: dark;
-  --bg: #0d1117;
-  --bg-subtle: #151b23;
-  --bg-button: #212830;
-  --bg-hover: #262c36;
-  --border: #3d444d;
-  --text: #f0f6fc;
-  --muted: #9198a1;
-  --accent: #4493f8;
-  --tab: #f78166;
-  --green: #238636;
-  --green-hover: #29903b;
-  --red: #f85149;
+  color-scheme: light;
+  --bg: #f7f6f3;
+  --surface: #ffffff;
+  --bg-subtle: #f7f6f3;
+  --bg-button: #ffffff;
+  --bg-hover: #efeeea;
+  --border: #85837f;
+  --text: #111111;
+  --muted: #66645f;
+  --accent: #1f2f57;
+  --accent-tint: rgb(31 47 87 / 8%);
+  --primary: #111111;
+  --primary-hover: #333333;
+  --on-primary: #ffffff;
+  --red: #b42318;
+  --success: #1a7f37;
+  --warning: #7d4e00;
+  --warning-border: #d4a72c;
+  --shadow: 0 8px 24px rgb(17 17 17 / 12%);
+  --backdrop: rgb(17 17 17 / 40%);
   --radius: 6px;
+}
+
+/* The same palette turned dark. theme.js sets the attribute. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #141413;
+  --surface: #1d1d1b;
+  --bg-subtle: #252522;
+  --bg-button: #252522;
+  --bg-hover: #30302c;
+  --border: #75736d;
+  --text: #f2f1ee;
+  --muted: #a5a39d;
+  --accent: #93a8de;
+  --accent-tint: rgb(147 168 222 / 18%);
+  --primary: #f2f1ee;
+  --primary-hover: #d6d4ce;
+  --on-primary: #111111;
+  --red: #f97066;
+  --success: #3fb950;
+  --warning: #e3b341;
+  --warning-border: #9e6a03;
+  --shadow: 0 8px 24px rgb(0 0 0 / 60%);
+  --backdrop: rgb(0 0 0 / 65%);
 }
 
 * { box-sizing: border-box; }
@@ -50,9 +81,9 @@ nav a {
   margin-bottom: -1px;
 }
 nav a:hover { border-bottom-color: var(--border); }
-nav a.router-link-exact-active { border-bottom-color: var(--tab); font-weight: 600; }
+nav a.router-link-exact-active { border-bottom-color: var(--accent); font-weight: 600; }
 
-.card { border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; overflow: hidden; }
+.card { border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; overflow: hidden; background: var(--surface); }
 /* Panel title bar, like the latest-commit strip. */
 .card > h2 {
   margin: -1rem -1rem 1rem;
@@ -93,13 +124,12 @@ button {
 }
 button:hover:not(:disabled) { background: var(--bg-hover); }
 button:disabled { color: var(--muted); cursor: default; }
-button[type='submit'] { background: var(--green); border-color: rgb(255 255 255 / 10%); }
-button[type='submit']:hover:not(:disabled) { background: var(--green-hover); }
-button[type='submit']:disabled { opacity: 0.6; }
+button[type='submit'] { color: var(--on-primary); background: var(--primary); border-color: var(--primary); }
+button[type='submit']:hover:not(:disabled) { background: var(--primary-hover); }
+button[type='submit']:disabled { color: var(--on-primary); opacity: 0.6; }
 
 .muted { color: var(--muted); font-size: 0.875rem; }
 .error { color: var(--red); }
-.success { color: #3fb950; }
 
 /* Collapsible panel: the summary is its title bar. */
 .collapsible { margin-bottom: 1rem; }
@@ -137,10 +167,10 @@ button[type='submit']:disabled { opacity: 0.6; }
   overflow-y: auto;
   padding: 0.75rem;
   color: var(--text);
-  background: var(--bg-subtle);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  box-shadow: 0 8px 24px rgb(1 4 9 / 80%);
+  box-shadow: var(--shadow);
   font-weight: 400;
 }
 .dropdown label { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem; }
@@ -167,6 +197,25 @@ button.user { padding: 0.2rem 0.4rem; background: none; border-color: transparen
   background: var(--bg-button);
 }
 
+/* Dropdown under the profile button. */
+.account { position: relative; }
+.account-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  width: max-content;
+  min-width: 180px;
+  padding: 0.35rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.account-menu button { text-align: left; background: none; border-color: transparent; }
+
 /* Sign in / create account modal. */
 .auth-modal {
   width: min(440px, calc(100vw - 2rem));
@@ -175,11 +224,11 @@ button.user { padding: 0.2rem 0.4rem; background: none; border-color: transparen
   max-height: 84vh;
   padding: 0;
   color: var(--text);
-  background: var(--bg-subtle);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
 }
-.auth-modal::backdrop { background: rgb(1 4 9 / 75%); }
+.auth-modal::backdrop { background: var(--backdrop); }
 .auth-body { padding: 3rem 2.5rem 2rem; }
 .auth-close {
   position: absolute;
@@ -207,8 +256,8 @@ button.user { padding: 0.2rem 0.4rem; background: none; border-color: transparen
   position: absolute;
   inset: 3px auto 3px 3px;
   width: calc(50% - 3px);
-  background: var(--bg-hover);
-  border: 1px solid var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 6px;
   transition: transform 0.2s ease;
 }
@@ -225,13 +274,10 @@ button.user { padding: 0.2rem 0.4rem; background: none; border-color: transparen
   width: 100%;
   padding: 0.6rem;
   font-size: 1rem;
-  color: var(--bg);
-  background: var(--text);
 }
-.auth-modal button[type='submit']:hover:not(:disabled) { background: #d1d7e0; }
 
 /* Phones: one bar with a menu button and the profile icon. The tabs drop down from the button. */
-.menu-toggle, .menu-logout { display: none; }
+.menu-toggle { display: none; }
 @media (max-width: 600px) {
   header { position: relative; padding: 0.25rem 0; }
   .menu-toggle { display: grid; place-items: center; padding: 0.4rem; background: none; border-color: transparent; }
@@ -245,19 +291,35 @@ button.user { padding: 0.2rem 0.4rem; background: none; border-color: transparen
     flex-direction: column;
     gap: 0;
     padding: 0.35rem 0;
-    background: var(--bg-subtle);
+    background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    box-shadow: 0 8px 24px rgb(1 4 9 / 80%);
+    box-shadow: var(--shadow);
   }
   nav.open { display: flex; }
   /* The underline becomes a bar down the left side. */
   nav a { margin: 0; border-bottom: 0; border-left: 2px solid transparent; }
   nav a:hover { border-left-color: var(--border); }
-  nav a.router-link-exact-active { border-left-color: var(--tab); }
-  .menu-logout { display: block; margin: 0.35rem 0.75rem 0; }
+  nav a.router-link-exact-active { border-left-color: var(--accent); }
   .account { padding-bottom: 0; }
-  .account-logout { display: none; }
   /* Hidden from view but still read out by screen readers. */
   .user-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+
+/* Checkboxes and radios drawn as toggle buttons. */
+.chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.chip { position: relative; margin: 0; cursor: pointer; }
+.chip input { position: absolute; opacity: 0; pointer-events: none; }
+.chip span {
+  display: block;
+  min-width: 6.5rem;
+  padding: 0.35rem 0.9rem;
+  text-align: center;
+  text-transform: capitalize;
+  background: var(--bg-button);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.chip:hover span { background: var(--bg-hover); }
+.chip input:checked + span { border-color: var(--accent); background: var(--accent-tint); }
+.chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }

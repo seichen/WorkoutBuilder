@@ -41,3 +41,7 @@ export const getWorkout = (id) => request(`/workouts/${encodeURIComponent(id)}`)
 export const generateWorkout = (choices) => request('/workouts/generate', { method: 'POST', data: choices });
 export const saveWorkout = (workout) => request('/workouts', { method: 'POST', data: workout });
 export const deleteWorkout = (id) => request(`/workouts/${id}`, { method: 'DELETE' });
+
+// A session of playing a workout. Starting returns the unfinished one, if there is one.
+export const startSession = (workout) => request('/user-workouts', { method: 'POST', data: { workout } });
+export const updateSession = (id, changes) => request(`/user-workouts/${id}`, { method: 'PATCH', data: changes });

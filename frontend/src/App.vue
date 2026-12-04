@@ -1,15 +1,44 @@
 <script setup>
-import { ref, watch } from 'vue';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { isLoggedIn, logout, session } from './auth.js';
 import AuthModal from './components/AuthModal.vue';
+import ToastStack from './components/ToastStack.vue';
+import { theme, toggleTheme } from './theme.js';
 
 const showAuth = ref(false);
 
 // Phones only: the tabs sit behind a menu button, which closes once you've moved on.
 const menuOpen = ref(false);
 const route = useRoute();
-watch(() => route.fullPath, () => (menuOpen.value = false));
+watch(() => route.fullPath, () => {
+  menuOpen.value = false;
+  accountOpen.value = false;
+});
+
+// The profile dropdown closes on a click outside it or on Escape.
+const accountOpen = ref(false);
+const account = ref(null);
+const profileButton = ref(null);
+const closeOutside = (e) => account.value.contains(e.target) || (accountOpen.value = false);
+onMounted(() => document.addEventListener('pointerdown', closeOutside));
+onUnmounted(() => document.removeEventListener('pointerdown', closeOutside));
+
+function closeAccount() {
+  if (!accountOpen.value) return;
+  accountOpen.value = false;
+  profileButton.value.focus();
+}
+
+function onProfile() {
+  if (isLoggedIn.value) accountOpen.value = !accountOpen.value;
+  else showAuth.value = true;
+}
+
+function logOut() {
+  accountOpen.value = false;
+  logout();
+}
 </script>
 
 <template>
@@ -30,14 +59,14 @@ watch(() => route.fullPath, () => (menuOpen.value = false));
       <RouterLink v-if="isLoggedIn" to="/">Generator</RouterLink>
       <RouterLink to="/exercises">Exercises</RouterLink>
       <RouterLink to="/workouts">Workouts</RouterLink>
-      <button v-if="isLoggedIn" type="button" class="menu-logout" @click="logout">Log out</button>
     </nav>
-    <div class="account">
-      <component
-        :is="isLoggedIn ? 'div' : 'button'"
-        :type="isLoggedIn ? undefined : 'button'"
+    <div ref="account" class="account" @keydown.esc="closeAccount">
+      <button
+        ref="profileButton"
+        type="button"
         class="user"
-        @click="isLoggedIn || (showAuth = true)"
+        :aria-expanded="isLoggedIn ? accountOpen : undefined"
+        @click="onProfile"
       >
         <span class="avatar" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -46,12 +75,16 @@ watch(() => route.fullPath, () => (menuOpen.value = false));
           </svg>
         </span>
         <span class="user-name">{{ isLoggedIn ? `${session.user.fname} ${session.user.lname}` : 'Log in' }}</span>
-      </component>
-      <button v-if="isLoggedIn" type="button" class="account-logout" @click="logout">Log out</button>
+      </button>
+      <div v-if="isLoggedIn && accountOpen" class="account-menu">
+        <button type="button" @click="toggleTheme">Switch to {{ theme === 'dark' ? 'light' : 'dark' }} mode</button>
+        <button type="button" @click="logOut">Log out</button>
+      </div>
     </div>
   </header>
   <main>
     <RouterView />
   </main>
   <AuthModal v-if="showAuth" @close="showAuth = false" />
+  <ToastStack />
 </template>

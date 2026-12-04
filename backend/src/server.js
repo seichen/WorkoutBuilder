@@ -3,8 +3,10 @@ import { connect } from './db.js';
 import { apiLimiter } from './limits.js';
 import { Exercise } from './models/Exercise.js';
 import { User } from './models/User.js';
+import { UserWorkout } from './models/UserWorkout.js';
 import { auth } from './routes/auth.js';
 import { exercises } from './routes/exercises.js';
+import { userWorkouts } from './routes/userWorkouts.js';
 import { workouts } from './routes/workouts.js';
 
 const PORT = process.env.PORT ?? 3001;
@@ -19,6 +21,7 @@ app.use(express.json());
 app.use('/api/auth', auth);
 app.use('/api/exercises', exercises);
 app.use('/api/workouts', workouts);
+app.use('/api/user-workouts', userWorkouts);
 
 app.use((err, req, res, next) => {
   if (err.name === 'ValidationError') {
@@ -33,5 +36,5 @@ app.use((err, req, res, next) => {
 });
 
 await connect();
-await Promise.all([Exercise.init(), User.init()]); // make sure the unique indexes exist before taking writes
+await Promise.all([Exercise.init(), User.init(), UserWorkout.init()]); // make sure the unique indexes exist before taking writes
 app.listen(PORT, HOST, () => console.log(`API listening on http://${HOST}:${PORT}`));

@@ -1,7 +1,8 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
-import { getWorkout } from '../api.js';
+import { getWorkout, startSession, updateSession } from '../api.js';
+import { toast } from '../toast.js';
 
 const route = useRoute();
 const name = ref('');
@@ -10,6 +11,10 @@ const error = ref('');
 const phases = ref(null);
 const index = ref(0);
 
+// The record of this play-through on the server.
+let session = null;
+let saved = Promise.resolve(); // saves run one at a time, so an older one can't land last
+
 // Time is worked out from the clock, so a slowed-down background tab stays accurate.
 const now = ref(Date.now());
 const startedAt = ref(null); // null while paused
@@ -17,14 +22,18 @@ const banked = ref(0); // milliseconds spent on this phase before the last pause
 
 function toPhases(steps) {
   const list = [];
-  // A deleted exercise leaves a step with nothing to do.
-  for (const step of steps.filter((s) => s.exercise)) {
+  steps.forEach((step, position) => {
+    if (!step.exercise) return; // a deleted exercise leaves a step with nothing to do
     for (let set = 1; set <= step.sets; set++) {
-      list.push({ title: step.exercise.name, set, sets: step.sets, reps: step.reps, seconds: step.duration_seconds });
+      list.push({ position, title: step.exercise.name, set, sets: step.sets, reps: step.reps, seconds: step.duration_seconds });
       if (step.rest_seconds) list.push({ rest: true, title: 'Rest', seconds: step.rest_seconds });
     }
-  }
+  });
   if (list.at(-1)?.rest) list.pop(); // nothing left to rest for
+  // A rest counts as part of what it leads into, so leaving during the last one doesn't repeat the exercise.
+  list.forEach((phase, i) => {
+    if (phase.rest) phase.position = list[i + 1].position;
+  });
   return list;
 }
 
@@ -80,6 +89,37 @@ function tick() {
   if (seconds && !paused.value && elapsed.value >= seconds * 1000) go(index.value + 1);
 }
 
+function save(changes) {
+  const { _id } = session;
+  saved = saved.then(async () => {
+    try {
+      await updateSession(_id, changes);
+    } catch (e) {
+      toast.error(`Progress not saved: ${e.message}`); // the timer carries on
+    }
+  });
+}
+
+// Saved when the exercise changes, not on every set.
+watch(() => current.value?.position, (position) => {
+  if (position !== undefined && position !== session.position) {
+    session.position = position;
+    save({ position });
+  }
+});
+watch(finished, (done) => done && save({ finished: true }));
+
+// A finished session stays as it is, so playing again starts a new one.
+async function playAgain() {
+  try {
+    await saved;
+    session = await startSession(route.params.id);
+    go(0);
+  } catch (e) {
+    toast.error(e.message);
+  }
+}
+
 let interval;
 let left = false;
 
@@ -88,7 +128,14 @@ onMounted(async () => {
     const workout = await getWorkout(route.params.id);
     if (left) return; // navigated away while loading
     name.value = workout.name;
-    phases.value = toPhases(workout.exercises);
+    const list = toPhases(workout.exercises);
+    if (list.length) {
+      session = await startSession(workout._id);
+      if (left) return;
+      // Picks up at the first set of the exercise the session was left on.
+      index.value = Math.max(0, list.findIndex((phase) => !phase.rest && phase.position >= session.position));
+    }
+    phases.value = list;
     startedAt.value = now.value = Date.now();
     interval = setInterval(tick, 200);
   } catch (e) {
@@ -106,7 +153,7 @@ onUnmounted(() => {
   <div class="player">
     <div class="top">
       <h2>{{ name }}</h2>
-      <RouterLink to="/workouts">{{ finished ? 'Back to workouts' : 'End workout' }}</RouterLink>
+      <RouterLink to="/workouts">{{ finished ? 'Back to workouts' : 'Exit' }}</RouterLink>
     </div>
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>
@@ -115,7 +162,7 @@ onUnmounted(() => {
 
     <section v-else-if="finished" class="card now">
       <p class="title" role="status">Workout complete</p>
-      <button type="button" @click="go(0)">Play again</button>
+      <button type="button" @click="playAgain">Play again</button>
     </section>
 
     <template v-else>
@@ -153,11 +200,11 @@ onUnmounted(() => {
 .top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .top a { color: var(--accent); white-space: nowrap; }
 
-progress { display: block; width: 100%; height: 6px; margin-bottom: 1rem; accent-color: var(--green); }
+progress { display: block; width: 100%; height: 6px; margin-bottom: 1rem; accent-color: var(--accent); }
 
 .now { text-align: center; padding: 1.5rem 1rem; }
 .now p { margin: 0; }
-.resting { border-color: var(--accent); background: rgb(68 147 248 / 8%); }
+.resting { border-color: var(--accent); background: var(--accent-tint); }
 .title { font-size: 1.75rem; font-weight: 600; line-height: 1.25; }
 .detail { font-size: 1.1rem; }
 /* Equal-width digits, so the time doesn't shift as it changes. */
@@ -165,8 +212,8 @@ progress { display: block; width: 100%; height: 6px; margin-bottom: 1rem; accent
 
 .controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
 .controls button { padding: 0.7rem; font-size: 1rem; }
-.controls .done { background: var(--green); }
-.controls .done:hover { background: var(--green-hover); }
+.controls .done { color: var(--on-primary); background: var(--primary); }
+.controls .done:hover { background: var(--primary-hover); }
 
 .next { margin-top: 1rem; padding: 0.75rem 1rem; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: var(--radius); }
 .next p { margin: 0; }

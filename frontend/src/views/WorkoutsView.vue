@@ -3,11 +3,10 @@ import { onMounted, ref } from 'vue';
 import { deleteWorkout, getOptions, listWorkouts } from '../api.js';
 import { canChange, isLoggedIn } from '../auth.js';
 import DataGrid from '../components/DataGrid.vue';
+import { toast } from '../toast.js';
 
 const options = ref({ movement_types: {}, muscle_groups: {}, body_types: {}, equipment_types: {} });
 const workouts = ref([]);
-const error = ref('');
-const message = ref('');
 
 // A deleted exercise leaves a step with nothing to show but its sets.
 const found = (workout) => workout.exercises.map((step) => step.exercise).filter(Boolean);
@@ -26,13 +25,12 @@ function combined(key, label, optionsKey, idsOf) {
 
 const columns = [
   { key: 'name', label: 'Name', value: (w) => w.name, filter: 'text', placeholder: 'e.g. leg day' },
-  { key: 'exercises', label: 'Exercises', value: (w) => w.exercises.map(describe).join(', '), filter: 'text', placeholder: 'e.g. press' },
+  // Warm-up and cool-down stretches are left out of the list.
+  { key: 'exercises', label: 'Exercises', value: (w) => w.exercises.filter((step) => !step.exercise?.is_stretch).map(describe).join(', '), filter: 'text', placeholder: 'e.g. press' },
   combined('movement', 'Movement', 'movement_types', (e) => [e.movement_type]),
   combined('muscles', 'Muscle groups', 'muscle_groups', (e) => e.muscle_groups),
   combined('body', 'Body type', 'body_types', (e) => [e.body_type]),
-  combined('equipment', 'Equipment', 'equipment_types', (e) => [e.equipment]),
-  { key: 'sets', label: 'Sets', value: (w) => w.exercises.reduce((total, step) => total + step.sets, 0) },
-];
+  combined('equipment', 'Equipment', 'equipment_types', (e) => [e.equipment]),];
 
 async function refresh() {
   workouts.value = await listWorkouts();
@@ -40,14 +38,12 @@ async function refresh() {
 
 async function remove(workout) {
   if (!confirm(`Delete "${workout.name}"?`)) return;
-  error.value = '';
-  message.value = '';
   try {
     await deleteWorkout(workout._id);
-    message.value = `Deleted ${workout.name}.`;
+    toast.success(`Deleted ${workout.name}.`);
     await refresh();
   } catch (e) {
-    error.value = e.message;
+    toast.error(e.message);
   }
 }
 
@@ -56,15 +52,12 @@ onMounted(async () => {
     options.value = await getOptions();
     await refresh();
   } catch (e) {
-    error.value = e.message;
+    toast.error(e.message);
   }
 });
 </script>
 
 <template>
-  <p v-if="error" class="error">{{ error }}</p>
-  <p v-if="message" class="success">{{ message }}</p>
-
   <DataGrid title="Workouts" :columns="columns" :rows="workouts" :options="options" :actions="isLoggedIn">
     <template #actions="{ row }">
       <div class="row-actions">
@@ -81,7 +74,7 @@ onMounted(async () => {
 
 <style scoped>
 .row-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
-.play { display: grid; place-items: center; width: 2.25rem; color: #fff; background: var(--green); border-radius: var(--radius); }
-.play:hover { background: var(--green-hover); }
+.play { display: grid; place-items: center; width: 2.25rem; color: var(--on-primary); background: var(--primary); border-radius: var(--radius); }
+.play:hover { background: var(--primary-hover); }
 .play:only-child { height: 2rem; }
 </style>

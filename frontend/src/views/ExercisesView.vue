@@ -4,14 +4,13 @@ import { createExercise, deleteExercise, getOptions, listExercises } from '../ap
 import { canChange, isLoggedIn } from '../auth.js';
 import DataGrid from '../components/DataGrid.vue';
 import { removeExercise } from '../draft.js';
+import { toast } from '../toast.js';
 
 const blank = () => ({ name: '', movement_type: 1, muscle_groups: [], is_compound: false, body_type: 1, equipment: 0, is_stretch: false });
 
 const options = ref({ movement_types: {}, muscle_groups: {}, body_types: {}, equipment_types: {} });
 const form = reactive(blank());
 const exercises = ref([]);
-const error = ref('');
-const message = ref('');
 const saving = ref(false);
 
 const yesNo = (value) => (value ? 'Yes' : 'No');
@@ -30,16 +29,14 @@ async function refresh() {
 }
 
 async function save() {
-  error.value = '';
-  message.value = '';
   saving.value = true;
   try {
     const created = await createExercise(form);
     Object.assign(form, blank());
-    message.value = `Saved ${created.name}.`;
+    toast.success(`Saved ${created.name}.`);
     await refresh();
   } catch (e) {
-    error.value = e.message;
+    toast.error(e.message);
   } finally {
     saving.value = false;
   }
@@ -47,14 +44,13 @@ async function save() {
 
 async function remove(exercise) {
   if (!confirm(`Delete "${exercise.name}"?`)) return;
-  error.value = '';
-  message.value = '';
   try {
     await deleteExercise(exercise._id);
     removeExercise(exercise._id);
+    toast.success(`Deleted ${exercise.name}.`);
     await refresh();
   } catch (e) {
-    error.value = e.message;
+    toast.error(e.message);
   }
 }
 
@@ -63,7 +59,7 @@ onMounted(async () => {
     options.value = await getOptions();
     await refresh();
   } catch (e) {
-    error.value = e.message;
+    toast.error(e.message);
   }
 });
 </script>
@@ -123,8 +119,6 @@ onMounted(async () => {
       </div>
     </form>
   </details>
-  <p v-if="error" class="error">{{ error }}</p>
-  <p v-if="message" class="success">{{ message }}</p>
 
   <DataGrid title="Exercises" :columns="columns" :rows="exercises" :options="options" :actions="isLoggedIn">
     <template #actions="{ row }">
