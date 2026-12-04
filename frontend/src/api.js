@@ -3,7 +3,7 @@ async function request(path, options) {
   if (res.status === 204) return null;
   const body = await res.json().catch(() => null);
   if (!res.ok || body === null) {
-    throw new Error(body?.error ?? 'Could not reach the API. Is the backend running?');
+    throw new Error(body?.error ?? 'The server was unable to complete your request. Please try again later.');
   }
   return body;
 }

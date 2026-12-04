@@ -1,0 +1,29 @@
+import mongoose from 'mongoose';
+
+export const EMAIL_COLLATION = { locale: 'en', strength: 2 };
+
+const userSchema = new mongoose.Schema(
+  {
+    fname: { type: String, required: true, trim: true, maxlength: 100 },
+    lname: { type: String, required: true, trim: true, maxlength: 100 },
+    email: {
+      type: String,
+      required: true,
+      trim: true,
+      lowercase: true,
+      maxlength: 100,
+      match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Enter a valid email address'],
+    },
+    // Never loaded unless a query asks for it with .select('+passhash').
+    passhash: { type: String, required: true, select: false },
+  },
+  {
+    timestamps: true,
+    // A freshly created document still holds the hash, so strip it from responses too.
+    toJSON: { transform: (doc, ret) => { delete ret.passhash; return ret; } },
+  },
+);
+
+userSchema.index({ email: 1 }, { unique: true, collation: EMAIL_COLLATION });
+
+export const User = mongoose.model('User', userSchema);

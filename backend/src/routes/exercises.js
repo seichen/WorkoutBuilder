@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
-import { Exercise, MOVEMENT_TYPES, MUSCLE_GROUPS, NAME_COLLATION } from '../models/Exercise.js';
+import { Exercise, MOVEMENT_TYPES, MUSCLE_GROUPS, NAME_COLLATION, BODY_TYPES, EQUIPMENT } from '../models/Exercise.js';
 
 export const exercises = Router();
 
@@ -43,14 +43,10 @@ exercises.get('/', async (req, res) => {
 });
 
 exercises.post('/', async (req, res) => {
-  try {
-    const { name, movement_types, muscle_groups, is_compound, body_types, equipment_types, is_stretch } = req.body ?? {};
-    const created = await Exercise.create({ name, movement_types, muscle_groups, is_compound, body_types, equipment_types, is_stretch });
-    res.status(201).json(created);
-  } catch (error) {
-    res.status(400).json({ error: error.message });
-    return;
-  }
+  // I realized the error is caught in the middleware, which is fine for this application
+  const { name, movement_types, muscle_groups, is_compound, body_types, equipment_types, is_stretch } = req.body ?? {};
+  const created = await Exercise.create({ name, movement_types, muscle_groups, is_compound, body_types, equipment_types, is_stretch });
+  res.status(201).json(created);
 });
 
 exercises.delete('/:id', async (req, res) => {
