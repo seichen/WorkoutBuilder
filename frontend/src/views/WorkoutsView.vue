@@ -26,7 +26,7 @@ function combined(key, label, optionsKey, idsOf) {
 const columns = [
   { key: 'name', label: 'Name', value: (w) => w.name, filter: 'text', placeholder: 'e.g. leg day' },
   // Warm-up and cool-down stretches are left out of the list.
-  { key: 'exercises', label: 'Exercises', value: (w) => w.exercises.filter((step) => !step.exercise?.is_stretch).map(describe).join(', '), filter: 'text', placeholder: 'e.g. press' },
+  { key: 'exercises', label: 'Exercises', value: (w) => w.exercises.filter((step) => !step.exercise?.is_stretch).map(describe).join('\n'), lines: true, filter: 'text', placeholder: 'e.g. press' },
   combined('movement', 'Movement', 'movement_types', (e) => [e.movement_type]),
   combined('muscles', 'Muscle groups', 'muscle_groups', (e) => e.muscle_groups),
   combined('body', 'Body type', 'body_types', (e) => [e.body_type]),
@@ -58,7 +58,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <DataGrid title="Workouts" :columns="columns" :rows="workouts" :options="options" :actions="isLoggedIn">
+  <DataGrid title="Workouts" :columns="columns" :rows="workouts" :options="options" :actions="isLoggedIn" cards>
     <template #actions="{ row }">
       <div class="row-actions">
         <RouterLink class="play" :to="`/workouts/${row._id}/play`" :aria-label="`Play ${row.name}`" title="Play">
@@ -77,4 +77,8 @@ onMounted(async () => {
 .play { display: grid; place-items: center; width: 2.25rem; color: var(--on-primary); background: var(--primary); border-radius: var(--radius); }
 .play:hover { background: var(--primary-hover); }
 .play:only-child { height: 2rem; }
+
+@media (max-width: 600px) {
+  .row-actions > * { flex: 1; min-height: 2.75rem; }
+}
 </style>

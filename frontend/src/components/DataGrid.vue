@@ -3,7 +3,8 @@ import { computed, onMounted, onUnmounted, reactive } from 'vue';
 
 const props = defineProps({
   title: { type: String, required: true },
-  // { key, label, value, filter?, placeholder?, options?, ids?, flag? }
+  // { key, label, value, lines?, filter?, placeholder?, options?, ids?, flag? }
+  // lines shows each newline in the value as a line break.
   // value is what the grid shows and sorts by. filter picks the header dropdown:
   // 'text' input, 'list' multi-select (matched against ids) or 'flag' true/false.
   columns: { type: Array, required: true },
@@ -11,6 +12,7 @@ const props = defineProps({
   // Lists of { id: label } that 'list' filters choose from, named by column.options.
   options: { type: Object, required: true },
   actions: { type: Boolean, default: false }, // adds a last column, filled by the "actions" slot
+  cards: { type: Boolean, default: false }, // on phones, each row becomes a card
 });
 
 const sort = reactive({ key: 'name', direction: 1 }); // 1 ascending, -1 descending
@@ -61,7 +63,7 @@ const sorted = computed(() => {
 </script>
 
 <template>
-  <section class="card">
+  <section class="card" :class="{ 'as-cards': cards }">
     <h2>{{ title }} ({{ filtered.length === rows.length ? rows.length : `${filtered.length} of ${rows.length}` }})</h2>
     <div v-if="columns.some(isFiltered)" class="clear-all">
       <button type="button" @click="clearAll">Clear all filters</button>
@@ -117,12 +119,17 @@ const sorted = computed(() => {
                 </div>
               </template>
             </th>
-            <th v-if="actions" aria-label="Actions"></th>
+            <th v-if="actions" class="actions" aria-label="Actions"></th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="row in sorted" :key="row._id">
-            <td v-for="column in columns" :key="column.key">{{ column.value(row) }}</td>
+            <td
+              v-for="column in columns"
+              :key="column.key"
+              :class="{ title: column.key === 'name', lines: column.lines }"
+              :data-label="column.label"
+            >{{ column.value(row) }}</td>
             <td v-if="actions" class="actions"><slot name="actions" :row="row" /></td>
           </tr>
           <tr v-if="rows.length && !sorted.length">

@@ -1,4 +1,4 @@
-/* Light by default: warm off-white, white panels, near-black actions, navy accent. */
+/* Light by default: warm off-white, white panels, navy actions and accents. */
 :root {
   color-scheme: light;
   --bg: #f7f6f3;
@@ -11,8 +11,8 @@
   --muted: #66645f;
   --accent: #1f2f57;
   --accent-tint: rgb(31 47 87 / 8%);
-  --primary: #111111;
-  --primary-hover: #333333;
+  --primary: #1f2f57;
+  --primary-hover: #2e437a;
   --on-primary: #ffffff;
   --red: #b42318;
   --success: #1a7f37;
@@ -36,8 +36,8 @@
   --muted: #a5a39d;
   --accent: #93a8de;
   --accent-tint: rgb(147 168 222 / 18%);
-  --primary: #f2f1ee;
-  --primary-hover: #d6d4ce;
+  --primary: #93a8de;
+  --primary-hover: #aebfe8;
   --on-primary: #111111;
   --red: #f97066;
   --success: #3fb950;
@@ -88,7 +88,8 @@ nav a.router-link-exact-active { border-bottom-color: var(--accent); font-weight
 .card > h2 {
   margin: -1rem -1rem 1rem;
   padding: 0.75rem 1rem;
-  background: var(--bg-subtle);
+  color: var(--accent);
+  background: var(--accent-tint);
   border-bottom: 1px solid var(--border);
 }
 
@@ -136,7 +137,8 @@ button[type='submit']:disabled { color: var(--on-primary); opacity: 0.6; }
 .collapsible > summary {
   margin: -1rem;
   padding: 0.75rem 1rem;
-  background: var(--bg-subtle);
+  color: var(--accent);
+  background: var(--accent-tint);
   font-weight: 600;
   cursor: pointer;
 }
@@ -151,9 +153,11 @@ button[type='submit']:disabled { color: var(--on-primary); opacity: 0.6; }
 .grid tbody tr { border-top: 1px solid var(--border); }
 .grid tbody tr:hover { background: var(--bg-subtle); }
 .grid th { white-space: nowrap; }
-.grid th > button { padding: 0; border: 0; background: none; color: var(--muted); font-weight: 600; }
+.grid thead { background: var(--accent-tint); }
+.grid th > button { padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; }
 .grid th > button:hover:not(:disabled) { background: none; color: var(--text); }
 .grid th[aria-sort] > .sort { color: var(--text); }
+.grid td.lines { white-space: pre; }
 
 /* Column filter button and its dropdown. */
 .grid th > .filter { margin-left: 0.35rem; vertical-align: middle; }
@@ -192,9 +196,10 @@ button.user { padding: 0.2rem 0.4rem; background: none; border-color: transparen
   place-items: center;
   width: 30px;
   height: 30px;
-  border: 1px solid var(--border);
+  color: var(--accent);
+  border: 1px solid var(--accent);
   border-radius: 50%;
-  background: var(--bg-button);
+  background: var(--accent-tint);
 }
 
 /* Dropdown under the profile button. */
@@ -323,3 +328,27 @@ button.user { padding: 0.2rem 0.4rem; background: none; border-color: transparen
 .chip:hover span { background: var(--bg-hover); }
 .chip input:checked + span { border-color: var(--accent); background: var(--accent-tint); }
 .chip input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* Phones: grids marked as cards stack each row. The headers become a bar of sort and filter pills. */
+@media (max-width: 600px) {
+  .card.as-cards { padding: 0; border: 0; overflow: visible; background: none; }
+  .as-cards > h2 { margin: 0 0 0.75rem; padding: 0; background: none; border: 0; }
+  .as-cards .clear-all { margin: 0 0 0.75rem; }
+  .as-cards .grid-wrap { margin: 0; overflow: visible; }
+  .as-cards thead { background: none; }
+  .as-cards :is(.grid, thead, tbody, tr, td) { display: block; }
+  .as-cards .grid thead tr { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.75rem; }
+  .as-cards th { display: flex; align-items: stretch; padding: 0; background: var(--accent-tint); border: 1px solid var(--accent); border-radius: var(--radius); }
+  .as-cards th.actions { display: none; }
+  .as-cards th > button { min-height: 2.5rem; padding: 0 0.75rem; }
+  .as-cards th > .filter { margin: 0; padding: 0 0.75rem 0 0.5rem; }
+  .as-cards th > .sort { flex: 1; text-align: left; }
+  .as-cards tbody tr { margin-bottom: 0.75rem; padding: 0.5rem 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); border-left: 4px solid var(--accent); }
+  .as-cards tbody tr:hover { background: var(--surface); }
+  .as-cards td { padding: 0.35rem 1rem; overflow-wrap: anywhere; }
+  .as-cards td[data-label]:not(.title)::before { content: attr(data-label); display: block; color: var(--muted); font-size: 0.75rem; font-weight: 600; }
+  .as-cards td.title { color: var(--accent); font-size: 1rem; font-weight: 600; }
+  .as-cards td.lines { white-space: pre-line; }
+  .as-cards td.actions { padding-top: 0.5rem; }
+  .as-cards td.actions > button { width: 100%; min-height: 2.75rem; }
+}

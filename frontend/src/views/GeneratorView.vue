@@ -250,7 +250,8 @@ legend { padding: 0; margin-bottom: 0.4rem; font-weight: 600; }
 
 section { margin-bottom: 1.5rem; }
 .section-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.5rem; }
-.section-head h3 { margin: 0; font-size: 1rem; }
+.section-head h3 { margin: 0; font-size: 1rem; color: var(--accent); }
+.section-head .muted { padding: 0 0.6rem; color: var(--accent); background: var(--accent-tint); border-radius: var(--radius); }
 
 .cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 
@@ -262,8 +263,9 @@ section { margin-bottom: 1.5rem; }
   align-items: end;
   gap: 0.75rem;
   padding: 0.75rem;
-  background: var(--bg-subtle);
+  background: var(--surface);
   border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
   border-radius: var(--radius);
 }
 .exercise label { margin: 0; }
@@ -274,15 +276,17 @@ section { margin-bottom: 1.5rem; }
 
 .arrows { grid-area: arrows; align-self: center; display: grid; gap: 0.25rem; }
 .arrows button { width: 2rem; height: 1.6rem; padding: 0; line-height: 1; }
+.arrows button:not(:disabled) { color: var(--accent); background: var(--accent-tint); border-color: var(--accent); }
+.arrows button:hover:not(:disabled) { color: var(--on-primary); background: var(--primary); }
 .name { grid-area: name; min-width: 0; }
 .change { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; height: 2.25rem; font-weight: 400; text-align: left; background: var(--bg); }
 .change span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.change svg { flex: none; color: var(--muted); }
+.change svg { flex: none; color: var(--accent); }
 .numbers { grid-area: numbers; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
 .remove { grid-area: remove; align-self: center; display: grid; place-items: center; width: 2rem; height: 2.25rem; padding: 0; color: var(--muted); }
 .remove:hover { color: var(--red); }
 
-.add { width: 100%; margin-top: 0.5rem; color: var(--muted); background: none; border-style: dashed; }
+.add { width: 100%; margin-top: 0.5rem; color: var(--accent); background: none; border-color: var(--accent); border-style: dashed; }
 
 /* Narrow screens put the numbers on their own row. */
 @media (max-width: 640px) {
@@ -292,5 +296,7 @@ section { margin-bottom: 1.5rem; }
       'arrows name remove'
       'arrows numbers remove';
   }
+  /* Further apart, so a thumb doesn't hit the wrong arrow. */
+  .arrows { gap: 1rem; }
 }
 </style>
