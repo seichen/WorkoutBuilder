@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { listSessions, PAGE_SIZE } from '../api.js';
 import { toast } from '../toast.js';
 
@@ -25,15 +25,6 @@ async function load() {
     loading.value = false;
   }
 }
-
-// Playing a workout picks up its newest unfinished session, so only that one can be resumed.
-const resumable = computed(() => {
-  const newest = new Map();
-  for (const s of sessions.value) {
-    if (s.workout && !s.end_time && !newest.has(s.workout._id)) newest.set(s.workout._id, s._id);
-  }
-  return new Set(newest.values());
-});
 
 const when = (date) => new Date(date).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -67,10 +58,10 @@ onMounted(load);
           <p>{{ status(s) }}</p>
         </div>
         <RouterLink
-          v-if="resumable.has(s._id)"
+          v-if="s.workout && !s.end_time"
           class="resume"
-          :to="`/workouts/${s.workout._id}/play`"
-          :aria-label="`Resume ${s.workout.name}`"
+          :to="{ path: `/workouts/${s.workout._id}/play`, query: { session: s._id } }"
+          :aria-label="`Resume ${s.workout.name}, started ${when(s.start_time)}`"
         >Resume</RouterLink>
       </li>
     </ul>

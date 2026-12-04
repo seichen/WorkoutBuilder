@@ -1,10 +1,11 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { getWorkout, startSession, updateSession } from '../api.js';
 import { toast } from '../toast.js';
 
 const route = useRoute();
+const router = useRouter();
 const name = ref('');
 const error = ref('');
 // Every set and every rest, in the order they are done.
@@ -122,7 +123,16 @@ function saveSpot() {
 
 // Saved every second of play, and at once on pausing or moving to another set or rest.
 watch(() => current.value && `${index.value} ${Math.floor(elapsed.value / 1000)} ${paused.value}`, saveSpot);
-watch(finished, (done) => done && save({ finished: true }));
+watch(finished, (done) => {
+  if (!done) return;
+  save({ finished: true });
+  keepInUrl(); // there is nothing left to resume
+});
+
+// The session being played is named in the address, so reloading resumes it instead of starting another.
+function keepInUrl(id) {
+  router.replace({ query: id ? { session: id } : {} });
+}
 
 // Where a session was left, as an index into the list and the time already spent there.
 function resumeAt(list, { position, set_number, resting, elapsed_ms }) {
@@ -137,6 +147,8 @@ async function playAgain() {
   try {
     await saving;
     session = await startSession(route.params.id);
+    if (left) return;
+    keepInUrl(session._id);
     go(0);
   } catch (e) {
     toast.error(e.message);
@@ -153,8 +165,9 @@ onMounted(async () => {
     name.value = workout.name;
     const list = toPhases(workout.exercises);
     if (list.length) {
-      session = await startSession(workout._id);
+      session = await startSession(workout._id, route.query.session);
       if (left) return;
+      keepInUrl(session._id);
       const { at, spent } = resumeAt(list, session);
       index.value = at;
       banked.value = spent;

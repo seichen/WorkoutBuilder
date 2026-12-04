@@ -105,7 +105,7 @@ The numbered lists are in `backend/src/models/Exercise.js`.
 | `GET /api/auth/me` | the logged-in user |
 | `PATCH /api/auth/me` | save your `theme`: `1` light, `2` dark (login required) |
 | `GET /api/user-workouts` | your sessions, newest first, 100 per `page`, each with its workout filled in (`null` if deleted; login required) |
-| `POST /api/user-workouts` | start playing: `workout` (id); returns your unfinished session of it, or a new one (login required) |
+| `POST /api/user-workouts` | start playing: `workout` (id) and `mode`: `new` for a new session, or `resume` with `session` (id of your unfinished session of it) (login required) |
 | `PATCH /api/user-workouts/:id` | record progress: `position`, `set_number`, `resting`, `elapsed_ms`, `finished: true` (your own session only; has its own, higher rate limit) |
 
 For routes that need a login, send `Authorization: Bearer <token>`. Tokens last one day.

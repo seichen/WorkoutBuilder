@@ -58,8 +58,10 @@ export const saveWorkout = (workout) => request('/workouts', { method: 'POST', d
 export const updateWorkout = (id, workout) => request(`/workouts/${encodeURIComponent(id)}`, { method: 'PUT', data: workout });
 export const deleteWorkout = (id) => request(`/workouts/${id}`, { method: 'DELETE' });
 
-// A session of playing a workout. Starting returns the unfinished one, if there is one.
+// A session of playing a workout. There may be several unfinished ones of the same workout.
 // The history can grow without limit, so it is read a page at a time.
 export const listSessions = (page) => request(`/user-workouts?page=${page}`);
-export const startSession = (workout) => request('/user-workouts', { method: 'POST', data: { workout } });
+// Resumes the session whose id is given, or starts a new one without it.
+export const startSession = (workout, session) =>
+  request('/user-workouts', { method: 'POST', data: { workout, mode: session ? 'resume' : 'new', session } });
 export const updateSession = (id, changes) => request(`/user-workouts/${id}`, { method: 'PATCH', data: changes });

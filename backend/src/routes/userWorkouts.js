@@ -22,16 +22,22 @@ userWorkouts.get('/', async (req, res) => {
   res.json(await paginate(query, req.query));
 });
 
-// Starts playing a workout. An unfinished session of it is picked up again instead.
+// Starts playing a workout. `mode: 'new'` makes a session. `mode: 'resume'` picks up the unfinished
+// one whose id is in `session`. A user may have any number of unfinished sessions of a workout.
 userWorkouts.post('/', async (req, res) => {
-  const workout = await findWorkout(req.body?.workout);
+  const { workout: workoutId, mode, session: id } = req.body ?? {};
+  if (mode !== 'new' && mode !== 'resume') return res.status(400).json({ error: 'mode must be new or resume' });
+  const workout = await findWorkout(workoutId);
   if (!workout) return res.status(404).json({ error: 'Workout not found' });
 
-  const filter = { user: req.userId, workout: workout._id, end_time: null };
-  const unfinished = await UserWorkout.findOne(filter).sort({ start_time: -1 });
-  if (unfinished) return res.json(unfinished);
-
-  res.status(201).json(await UserWorkout.create({ user: req.userId, workout: workout._id }));
+  if (mode === 'new') {
+    return res.status(201).json(await UserWorkout.create({ user: req.userId, workout: workout._id }));
+  }
+  const filter = { _id: id, user: req.userId, workout: workout._id };
+  const session = mongoose.isValidObjectId(id) && (await UserWorkout.findOne(filter));
+  if (!session) return res.status(404).json({ error: 'Session not found' });
+  if (session.end_time) return res.status(409).json({ error: 'This workout is already finished' });
+  res.json(session);
 });
 
 // Records progress: `position`, `set_number`, `resting`, `elapsed_ms`, and `finished: true` at the end.
