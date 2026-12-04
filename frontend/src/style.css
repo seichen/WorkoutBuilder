@@ -38,7 +38,6 @@ header {
   border-bottom: 1px solid var(--border);
   margin-bottom: 1rem;
 }
-h1 { font-size: 1.25rem; }
 h2 { font-size: 0.875rem; }
 
 /* Underlined tabs, like the README tab. */
@@ -175,9 +174,79 @@ button[type='submit']:disabled { opacity: 0.6; }
 /* Lowercase text sits below the middle of its line, so nudge the box down to match. */
 input:is([type='checkbox'], [type='radio']) { margin: 0; position: relative; top: 1px; }
 
-/* Account controls in the header, and the log in / register panel. */
-a { color: var(--accent); }
-header nav { margin-left: auto; } /* keeps the tabs beside the account controls */
-.account { display: flex; align-items: center; gap: 0.5rem; }
-.auth { max-width: 380px; margin: 2rem auto; }
-.auth button[type='submit'] { width: 100%; }
+/* Account control at the top right. */
+.account { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; padding-bottom: 0.4rem; }
+.user { display: flex; align-items: center; gap: 0.5rem; }
+button.user { padding: 0.2rem 0.4rem; background: none; border-color: transparent; }
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--bg-button);
+}
+
+/* Sign in / create account modal. */
+.auth-modal {
+  width: min(440px, calc(100vw - 2rem));
+  /* Pinned from the top, so the mode switch stays put when the form changes height. */
+  margin: 8vh auto auto;
+  max-height: 84vh;
+  padding: 0;
+  color: var(--text);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.auth-modal::backdrop { background: rgb(1 4 9 / 75%); }
+.auth-body { padding: 3rem 2.5rem 2rem; }
+.auth-close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0 0.6rem;
+  font-size: 1.4rem;
+  color: var(--muted);
+  background: none;
+  border: 0;
+}
+
+/* The box behind the chosen mode slides from side to side. */
+.switch {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.switch::before {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc(50% - 3px);
+  background: var(--bg-hover);
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  transition: transform 0.2s ease;
+}
+.switch.right::before { transform: translateX(100%); }
+.switch button { position: relative; padding: 0.45rem; color: var(--muted); background: none; border: 0; }
+.switch button:hover:not(:disabled) { background: none; color: var(--text); }
+.switch button[aria-pressed='true'] { color: var(--text); }
+@media (prefers-reduced-motion: reduce) { .switch::before { transition: none; } }
+
+.auth-modal h2 { margin: 1.5rem 0 1.25rem; font: 500 2rem/1.2 Georgia, 'Times New Roman', serif; }
+.auth-modal label { margin-bottom: 1rem; }
+.auth-modal input { margin-top: 0.5rem; padding: 0.6rem 0.75rem; }
+.auth-modal button[type='submit'] {
+  width: 100%;
+  padding: 0.6rem;
+  font-size: 1rem;
+  color: var(--bg);
+  background: var(--text);
+}
+.auth-modal button[type='submit']:hover:not(:disabled) { background: #d1d7e0; }

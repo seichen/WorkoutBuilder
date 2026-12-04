@@ -1,30 +1,37 @@
 <script setup>
-import { useRoute } from 'vue-router';
+import { ref } from 'vue';
 import { isLoggedIn, logout, session } from './auth.js';
+import AuthModal from './components/AuthModal.vue';
 
-const route = useRoute();
-
-// Where to come back to after logging in. Kept as is when already on an auth screen.
-const returnQuery = () => (route.meta.guestOnly ? route.query : { redirect: route.fullPath });
+const showAuth = ref(false);
 </script>
 
 <template>
   <header>
-    <h1>Workout Builder</h1>
     <nav>
       <RouterLink to="/">Builder</RouterLink>
       <RouterLink to="/exercises">Exercises</RouterLink>
-      <template v-if="!isLoggedIn">
-        <RouterLink :to="{ path: '/login', query: returnQuery() }">Log in</RouterLink>
-        <RouterLink :to="{ path: '/register', query: returnQuery() }">Register</RouterLink>
-      </template>
     </nav>
-    <div v-if="isLoggedIn" class="account">
-      <span class="muted">{{ session.user.fname }} {{ session.user.lname }}</span>
-      <button type="button" @click="logout">Log out</button>
+    <div class="account">
+      <component
+        :is="isLoggedIn ? 'div' : 'button'"
+        :type="isLoggedIn ? undefined : 'button'"
+        class="user"
+        @click="isLoggedIn || (showAuth = true)"
+      >
+        <span class="avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21c0-4 3.6-6 8-6s8 2 8 6" />
+          </svg>
+        </span>
+        {{ isLoggedIn ? `${session.user.fname} ${session.user.lname}` : 'Log in' }}
+      </component>
+      <button v-if="isLoggedIn" type="button" @click="logout">Log out</button>
     </div>
   </header>
   <main>
     <RouterView />
   </main>
+  <AuthModal v-if="showAuth" @close="showAuth = false" />
 </template>
