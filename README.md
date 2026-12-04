@@ -3,7 +3,8 @@
 Vue 3 (Vite) frontend, Express backend, MongoDB.
 
 - **Builder** (`/`): filter exercises by name, push/pull, muscle group and compound/isolation, then add them to a workout with sets and reps.
-- **Exercises** (`/exercises`): create and delete exercises in the database.
+- **Exercises** (`/exercises`): browse the exercises in the database; log in to create and delete them.
+- **Log in** (`/login`) and **Register** (`/register`): the session is stored in the browser (localStorage).
 
 ## Run it
 

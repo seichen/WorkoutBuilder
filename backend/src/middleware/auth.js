@@ -14,7 +14,7 @@ export function requireAuth(req, res, next) {
   try {
     req.userId = jwt.verify(token, JWT_SECRET, { algorithms: ['HS256'] }).sub;
   } catch {
-    return res.status(401).json({ error: 'Your session is invalid or has expired. Please log in again.' });
+    return res.status(401).json({ error: 'Your session is invalid or has expired.' });
   }
   next();
 }

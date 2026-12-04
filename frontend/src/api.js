@@ -1,14 +1,27 @@
-async function request(path, options) {
-  const res = await fetch(`/api/exercises${path}`, options);
+import { logout, session } from './auth.js';
+
+async function request(path, { method = 'GET', data } = {}) {
+  const { token } = session;
+  const headers = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (data) headers['Content-Type'] = 'application/json';
+
+  const res = await fetch(`/api${path}`, { method, headers, body: data && JSON.stringify(data) });
   if (res.status === 204) return null;
   const body = await res.json().catch(() => null);
+  // The token we sent was rejected. A failed login sends none, so it doesn't count.
+  if (res.status === 401 && token && token === session.token) logout();
   if (!res.ok || body === null) {
     throw new Error(body?.error ?? 'The server was unable to complete your request. Please try again later.');
   }
   return body;
 }
 
-export const getOptions = () => request('/options');
+export const register = (details) => request('/auth/register', { method: 'POST', data: details });
+export const login = (credentials) => request('/auth/login', { method: 'POST', data: credentials });
+export const getMe = () => request('/auth/me');
+
+export const getOptions = () => request('/exercises/options');
 
 export function listExercises(filters = {}) {
   const params = new URLSearchParams();
@@ -16,14 +29,9 @@ export function listExercises(filters = {}) {
     const text = String(value); // arrays become "a,b"
     if (text) params.set(key, text);
   }
-  return request(`?${params}`);
+  return request(`/exercises?${params}`);
 }
 
-export const createExercise = (exercise) =>
-  request('', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(exercise),
-  });
+export const createExercise = (exercise) => request('/exercises', { method: 'POST', data: exercise });
 
-export const deleteExercise = (id) => request(`/${id}`, { method: 'DELETE' });
+export const deleteExercise = (id) => request(`/exercises/${id}`, { method: 'DELETE' });
