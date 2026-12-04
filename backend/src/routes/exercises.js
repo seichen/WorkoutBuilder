@@ -6,20 +6,33 @@ export const exercises = Router();
 
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-function buildFilter({ name, movement_type, muscle_groups, is_compound }) {
+function buildFilter({ name, movement_types, muscle_groups, is_compound, body_types, equipment_types, is_stretch }) {
+  // Everything is a multi-select so we check in lists
   const filter = {};
+
   if (name) filter.name = { $regex: escapeRegex(String(name)), $options: 'i' };
-  if (movement_type) filter.movement_type = String(movement_type);
+
+  if (movement_types) filter.movement_types = { $in: (movement_types ?? '').split(',').map(Number) };
+
   // Comma-separated; an exercise matches if it works any of the listed groups.
-  if (muscle_groups) filter.muscle_groups = { $in: String(muscle_groups).split(',') };
+  if (muscle_groups) filter.muscle_groups = { $in: (muscle_groups ?? '').split(',').map(Number) };
+
   if (is_compound === 'true') filter.is_compound = true;
   if (is_compound === 'false') filter.is_compound = false;
+
+  if (body_types) filter.body_types = { $in: (body_types ?? '').split(',').map(Number) };
+
+  if (equipment_types) filter.equipment_types = { $in: (equipment_types ?? '').split(',').map(Number) };
+
+  if (is_stretch === 'true') filter.is_stretch = true;
+  if (is_stretch === 'false') filter.is_stretch = false;
+
   return filter;
 }
 
 // The allowed values, so the frontend doesn't keep its own copy.
 exercises.get('/options', (req, res) => {
-  res.json({ movement_types: MOVEMENT_TYPES, muscle_groups: MUSCLE_GROUPS });
+  res.json({ movement_types: MOVEMENT_TYPES, muscle_groups: MUSCLE_GROUPS, body_types: BODY_TYPES, equipment_types: EQUIPMENT });
 });
 
 exercises.get('/', async (req, res) => {
@@ -30,9 +43,14 @@ exercises.get('/', async (req, res) => {
 });
 
 exercises.post('/', async (req, res) => {
-  const { name, movement_type, muscle_groups, is_compound } = req.body ?? {};
-  const created = await Exercise.create({ name, movement_type, muscle_groups, is_compound });
-  res.status(201).json(created);
+  try {
+    const { name, movement_types, muscle_groups, is_compound, body_types, equipment_types, is_stretch } = req.body ?? {};
+    const created = await Exercise.create({ name, movement_types, muscle_groups, is_compound, body_types, equipment_types, is_stretch });
+    res.status(201).json(created);
+  } catch (error) {
+    res.status(400).json({ error: error.message });
+    return;
+  }
 });
 
 exercises.delete('/:id', async (req, res) => {
