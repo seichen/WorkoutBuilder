@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authLimiter } from '../limits.js';
 import { requireAuth, signToken } from '../middleware/auth.js';
-import { EMAIL_COLLATION, User } from '../models/User.js';
+import { EMAIL_COLLATION, THEMES, User } from '../models/User.js';
 import { hashPassword, verifyPassword } from '../password.js';
 
 export const auth = Router();
@@ -40,8 +40,8 @@ auth.get('/me', requireAuth, async (req, res) => {
 // so a request can never set is_admin.
 auth.patch('/me', requireAuth, async (req, res) => {
   const { theme } = req.body ?? {};
-  if (theme !== 'light' && theme !== 'dark') {
-    return res.status(400).json({ error: 'Theme must be light or dark' });
+  if (!Object.keys(THEMES).map(Number).includes(theme)) {
+    return res.status(400).json({ error: 'Theme must be 1 (light) or 2 (dark)' });
   }
   const user = await User.findByIdAndUpdate(req.userId, { theme }, { returnDocument: 'after' });
   if (!user) return res.status(401).json({ error: 'Please log in' });

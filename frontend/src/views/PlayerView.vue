@@ -13,7 +13,11 @@ const index = ref(0);
 
 // The record of this play-through on the server.
 let session = null;
-let saved = Promise.resolve(); // saves run one at a time, so an older one can't land last
+// Saves run one at a time, so an older one can't land last. While one is in flight, newer
+// changes wait together, so a slow connection doesn't build up a queue.
+let unsent = null;
+let saving = null;
+let failing = false; // so that being offline doesn't raise a message every second
 
 // Time is worked out from the clock, so a slowed-down background tab stays accurate.
 const now = ref(Date.now());
@@ -30,9 +34,9 @@ function toPhases(steps) {
     }
   });
   if (list.at(-1)?.rest) list.pop(); // nothing left to rest for
-  // A rest counts as part of what it leads into, so leaving during the last one doesn't repeat the exercise.
+  // A rest counts as part of the set it leads into, so leaving during the last one doesn't repeat the exercise.
   list.forEach((phase, i) => {
-    if (phase.rest) phase.position = list[i + 1].position;
+    if (phase.rest) Object.assign(phase, { position: list[i + 1].position, set: list[i + 1].set });
   });
   return list;
 }
@@ -89,30 +93,49 @@ function tick() {
   if (seconds && !paused.value && elapsed.value >= seconds * 1000) go(index.value + 1);
 }
 
-function save(changes) {
-  const { _id } = session;
-  saved = saved.then(async () => {
+async function send(id) {
+  while (unsent) {
+    const changes = unsent;
+    unsent = null;
     try {
-      await updateSession(_id, changes);
+      await updateSession(id, changes);
+      failing = false;
     } catch (e) {
-      toast.error(`Progress not saved: ${e.message}`); // the timer carries on
+      if (!failing) toast.error(`Progress not saved: ${e.message}`); // the timer carries on
+      failing = true;
     }
-  });
+  }
+  saving = null;
 }
 
-// Saved when the exercise changes, not on every set.
-watch(() => current.value?.position, (position) => {
-  if (position !== undefined && position !== session.position) {
-    session.position = position;
-    save({ position });
-  }
-});
+function save(changes) {
+  unsent = { ...unsent, ...changes };
+  saving ??= send(session._id);
+}
+
+// The exact spot: the exercise, the set (or the rest before it) and the time spent on that.
+function saveSpot() {
+  if (!session || !current.value) return;
+  const { position, set, rest = false } = current.value;
+  save({ position, set_number: set, resting: rest, elapsed_ms: Math.round(elapsed.value) });
+}
+
+// Saved every second of play, and at once on pausing or moving to another set or rest.
+watch(() => current.value && `${index.value} ${Math.floor(elapsed.value / 1000)} ${paused.value}`, saveSpot);
 watch(finished, (done) => done && save({ finished: true }));
+
+// Where a session was left, as an index into the list and the time already spent there.
+function resumeAt(list, { position, set_number, resting, elapsed_ms }) {
+  const at = list.findIndex((item) => item.position === position && item.set === set_number && Boolean(item.rest) === resting);
+  if (at >= 0) return { at, spent: elapsed_ms };
+  // Nothing saved, or the workout has since been edited: the first set of the exercise it was left on.
+  return { at: Math.max(0, list.findIndex((item) => !item.rest && item.position >= position)), spent: 0 };
+}
 
 // A finished session stays as it is, so playing again starts a new one.
 async function playAgain() {
   try {
-    await saved;
+    await saving;
     session = await startSession(route.params.id);
     go(0);
   } catch (e) {
@@ -132,8 +155,9 @@ onMounted(async () => {
     if (list.length) {
       session = await startSession(workout._id);
       if (left) return;
-      // Picks up at the first set of the exercise the session was left on.
-      index.value = Math.max(0, list.findIndex((phase) => !phase.rest && phase.position >= session.position));
+      const { at, spent } = resumeAt(list, session);
+      index.value = at;
+      banked.value = spent;
     }
     phases.value = list;
     startedAt.value = now.value = Date.now();
@@ -144,6 +168,7 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
+  saveSpot(); // the part of a second since the last save
   left = true;
   clearInterval(interval);
 });
@@ -153,7 +178,7 @@ onUnmounted(() => {
   <div class="player">
     <div class="top">
       <h2>{{ name }}</h2>
-      <RouterLink to="/workouts">{{ finished ? 'Back to workouts' : 'Exit' }}</RouterLink>
+      <RouterLink to="/workouts" :class="{ exit: !finished }">{{ finished ? 'Back to workouts' : 'Exit' }}</RouterLink>
     </div>
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>
@@ -199,6 +224,9 @@ onUnmounted(() => {
 .player { max-width: 560px; margin: 0 auto; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .top a { color: var(--accent); white-space: nowrap; }
+/* A link that looks like a red button. */
+.top .exit { padding: 0.3rem 0.9rem; font-weight: 500; color: var(--red); text-decoration: none; border: 1px solid var(--red); border-radius: var(--radius); }
+.top .exit:hover { background: var(--bg-hover); }
 
 progress { display: block; width: 100%; height: 6px; margin-bottom: 1rem; accent-color: var(--accent); }
 

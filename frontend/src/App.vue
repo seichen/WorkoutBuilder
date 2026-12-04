@@ -59,6 +59,7 @@ function logOut() {
       <RouterLink v-if="isLoggedIn" to="/">Generator</RouterLink>
       <RouterLink to="/exercises">Exercises</RouterLink>
       <RouterLink to="/workouts">Workouts</RouterLink>
+      <RouterLink v-if="isLoggedIn" to="/history">History</RouterLink>
     </nav>
     <div ref="account" class="account" @keydown.esc="closeAccount">
       <button

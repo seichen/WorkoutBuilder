@@ -26,7 +26,7 @@ export const getOptions = () => request('/exercises/options');
 
 // The lists come a page at a time (PAGE_SIZE in backend/src/paging.js). This collects them all,
 // so the grids can filter and sort everything.
-const PAGE_SIZE = 100;
+export const PAGE_SIZE = 100;
 
 async function requestAll(path, params = new URLSearchParams()) {
   const all = [];
@@ -59,5 +59,7 @@ export const updateWorkout = (id, workout) => request(`/workouts/${encodeURIComp
 export const deleteWorkout = (id) => request(`/workouts/${id}`, { method: 'DELETE' });
 
 // A session of playing a workout. Starting returns the unfinished one, if there is one.
+// The history can grow without limit, so it is read a page at a time.
+export const listSessions = (page) => request(`/user-workouts?page=${page}`);
 export const startSession = (workout) => request('/user-workouts', { method: 'POST', data: { workout } });
 export const updateSession = (id, changes) => request(`/user-workouts/${id}`, { method: 'PATCH', data: changes });

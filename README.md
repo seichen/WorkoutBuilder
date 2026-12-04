@@ -5,7 +5,8 @@ Vue 3 (Vite) frontend, Express backend, MongoDB.
 - **Generator** (`/`): pick a goal (strength or cardio), body types, equipment and optionally movement types to get a random workout. Reorder, swap, add, remove and edit the exercises, then save it (login required).
 - **Exercises** (`/exercises`): browse the exercises in the database; log in to create them and to delete your own.
 - **Workouts** (`/workouts`): browse the workouts in the database; log in to play any of them and to edit or delete your own.
-- **Player** (`/workouts/:id/play`, login required): shows the current set or rest, a timer, and what's next. Timed sets and rests advance by themselves; press Done after a set of reps. Progress is saved as you go: leave and press play again to pick up at the exercise you were on.
+- **Player** (`/workouts/:id/play`, login required): shows the current set or rest, a timer, and what's next. Timed sets and rests advance by themselves; press Done after a set of reps. Progress is saved every second: refresh, or leave and press play again, to pick up at the same set or rest with the same time left. Time away doesn't count.
+- **History** (`/history`, login required): your play sessions, newest first. Resume an unfinished one to pick up where you left off.
 - **Log in** (top right): sign in or create an account. The session is stored in the browser (localStorage).
 
 ## Run it
@@ -102,9 +103,10 @@ The numbered lists are in `backend/src/models/Exercise.js`.
 | `POST /api/auth/register` | `fname`, `lname`, `email`, `password` (8 to 128 characters); returns `token` and `user` |
 | `POST /api/auth/login` | `email`, `password`; returns `token` and `user` |
 | `GET /api/auth/me` | the logged-in user |
-| `PATCH /api/auth/me` | save your `theme` (`light` or `dark`; login required) |
+| `PATCH /api/auth/me` | save your `theme`: `1` light, `2` dark (login required) |
+| `GET /api/user-workouts` | your sessions, newest first, 100 per `page`, each with its workout filled in (`null` if deleted; login required) |
 | `POST /api/user-workouts` | start playing: `workout` (id); returns your unfinished session of it, or a new one (login required) |
-| `PATCH /api/user-workouts/:id` | record progress: `position`, `finished: true` (your own session only) |
+| `PATCH /api/user-workouts/:id` | record progress: `position`, `set_number`, `resting`, `elapsed_ms`, `finished: true` (your own session only; has its own, higher rate limit) |
 
 For routes that need a login, send `Authorization: Bearer <token>`. Tokens last one day.
 

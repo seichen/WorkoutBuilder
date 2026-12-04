@@ -4,15 +4,34 @@
     {
       "name": "backend",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "backend", "run", "dev"],
+      "runtimeArgs": [
+        "--prefix",
+        "backend",
+        "run",
+        "dev"
+      ],
       "port": 3001,
       "autoPort": false
     },
     {
       "name": "frontend",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "frontend", "run", "dev"],
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "run",
+        "dev"
+      ],
       "port": 5173
+    },
+    {
+      "name": "history-verify",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "C:/Users/sabri/AppData/Local/Temp/claude/s/216736322722/scratchpad/verify-server.mjs"
+      ],
+      "port": 5199,
+      "autoPort": false
     }
   ]
 }
