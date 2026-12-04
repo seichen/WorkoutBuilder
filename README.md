@@ -21,6 +21,7 @@ Backend (http://127.0.0.1:3001):
 cd backend
 npm install
 cp .env.example .env   # then set JWT_SECRET
+npm run seed   # optional starter exercises
 npm run dev
 ```
 
