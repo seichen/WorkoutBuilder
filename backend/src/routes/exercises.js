@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
+import { requireAuth } from '../middleware/auth.js';
 import { Exercise, MOVEMENT_TYPES, MUSCLE_GROUPS, NAME_COLLATION, BODY_TYPES, EQUIPMENT } from '../models/Exercise.js';
 
 export const exercises = Router();
@@ -30,7 +31,7 @@ function buildFilter({ name, movement_types, muscle_groups, is_compound, body_ty
   return filter;
 }
 
-// The allowed values, so the frontend doesn't keep its own copy.
+// The allowed values, so the frontend doesn't keep its own copy. So lists can't get out of sync and cause an error.
 exercises.get('/options', (req, res) => {
   res.json({ movement_types: MOVEMENT_TYPES, muscle_groups: MUSCLE_GROUPS, body_types: BODY_TYPES, equipment_types: EQUIPMENT });
 });
@@ -42,16 +43,23 @@ exercises.get('/', async (req, res) => {
   res.json(results);
 });
 
-exercises.post('/', async (req, res) => {
+exercises.post('/', requireAuth, async (req, res) => {
   // I realized the error is caught in the middleware, which is fine for this application
   const { name, movement_types, muscle_groups, is_compound, body_types, equipment_types, is_stretch } = req.body ?? {};
   const created = await Exercise.create({ name, movement_types, muscle_groups, is_compound, body_types, equipment_types, is_stretch });
   res.status(201).json(created);
 });
 
-exercises.delete('/:id', async (req, res) => {
+exercises.delete('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   const deleted = mongoose.isValidObjectId(id) && (await Exercise.findByIdAndDelete(id));
   if (!deleted) return res.status(404).json({ error: 'Exercise not found' });
   res.status(204).end();
+});
+
+exercises.use((err, req, res, next) => {
+  if (err.code === 11000) {
+    return res.status(409).json({ error: 'An exercise with that name already exists' });
+  }
+  next(err);
 });

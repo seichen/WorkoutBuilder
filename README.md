@@ -20,7 +20,7 @@ Backend (http://127.0.0.1:3001):
 ```sh
 cd backend
 npm install
-npm run seed   # optional starter exercises
+cp .env.example .env   # then set JWT_SECRET
 npm run dev
 ```
 
@@ -49,7 +49,12 @@ Set `MONGO_URL` or `PORT` to override the backend defaults. If you change `PORT`
 | --- | --- |
 | `GET /api/exercises` | list; optional `name`, `movement_type`, `muscle_groups` (comma-separated, matches any), `is_compound` |
 | `GET /api/exercises/options` | allowed movement types and muscle groups |
-| `POST /api/exercises` | create |
-| `DELETE /api/exercises/:id` | delete |
+| `POST /api/exercises` | create (login required) |
+| `DELETE /api/exercises/:id` | delete (login required) |
+| `POST /api/auth/register` | `fname`, `lname`, `email`, `password` (8 to 128 characters); returns `token` and `user` |
+| `POST /api/auth/login` | `email`, `password`; returns `token` and `user` |
+| `GET /api/auth/me` | the logged-in user |
+
+For routes that need a login, send `Authorization: Bearer <token>`. Tokens last one day.
 
 The workout you build is stored in the browser (localStorage), not in the database.
